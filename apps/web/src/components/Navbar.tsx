@@ -1,3 +1,5 @@
+import { withBasePath } from '../routing.js';
+
 export interface NavbarProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -33,7 +35,7 @@ export function Navbar({ theme, onToggleTheme, onOpenChat, onNavigate }: NavbarP
             Quickstart
           </a>
           <a
-            href="/app"
+            href={withBasePath('/app')}
             className="landing-btn"
             data-testid="navbar-open-workspace"
             onClick={(e) => {

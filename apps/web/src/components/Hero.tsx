@@ -1,5 +1,6 @@
 import type { AurxTelemetryEvent } from '@aurx/core';
 import { CanvasParticleOrb } from './CanvasParticleOrb.js';
+import { withBasePath } from '../routing.js';
 
 export interface HeroProps {
   backendOnline: boolean | null;
@@ -63,7 +64,7 @@ export function Hero({
               Ask AURX.AI Live
             </button>
             <a
-              href="/app"
+              href={withBasePath('/app')}
               className="landing-btn"
               onClick={(e) => {
                 onCtaClick('hero_workspace');

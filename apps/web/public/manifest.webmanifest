@@ -2,13 +2,13 @@
   "name": "AURX.AI — Grounded RAG AI Agent",
   "short_name": "AURX.AI",
   "description": "Grounded intelligence, dropped into any app in minutes.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#09090b",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

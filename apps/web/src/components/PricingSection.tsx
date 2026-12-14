@@ -1,3 +1,5 @@
+import { withBasePath } from '../routing.js';
+
 export interface PricingSectionProps {
   onNavigate?: (path: string) => void;
   onCtaClick?: (ctaId: string) => void;
@@ -102,7 +104,7 @@ export function PricingSection({ onNavigate, onCtaClick }: PricingSectionProps) 
               </ul>
 
               <a
-                href="/app"
+                href={withBasePath('/app')}
                 className={`landing-btn ${tier.highlighted ? 'landing-btn--primary' : ''}`}
                 onClick={(e) => {
                   onCtaClick?.(`pricing_${tier.id}`);

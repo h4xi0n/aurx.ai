@@ -13,6 +13,7 @@ import { DemoFallbackApiClient } from './data/demoReplay.js';
 import { getStoredQuickstartTab, type QuickstartPlatform } from './data/snippets.js';
 import { WorkspaceShell } from './workspace/WorkspaceShell.js';
 import type { PlatformApiClient } from './api/platformClient.js';
+import { stripBasePath, withBasePath } from './routing.js';
 
 /** Props for {@link App}. */
 export interface AppProps {
@@ -28,8 +29,8 @@ export interface AppProps {
  */
 export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
   const [pathname, setPathname] = useState<string>(() => {
-    if (initialPath) return initialPath;
-    if (typeof window !== 'undefined') return window.location.pathname || '/';
+    if (initialPath) return stripBasePath(initialPath);
+    if (typeof window !== 'undefined') return stripBasePath(window.location.pathname || '/');
     return '/';
   });
   const [theme, setTheme] = useState<Exclude<ThemeMode, 'system'>>('light');
@@ -48,16 +49,18 @@ export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
-      setPathname(window.location.pathname || '/');
+      setPathname(stripBasePath(window.location.pathname || '/'));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   const navigate = useCallback((nextPath: string) => {
-    setPathname(nextPath);
-    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
-      window.history.pushState({}, '', nextPath);
+    const normalized = stripBasePath(nextPath);
+    setPathname(normalized);
+    const fullPath = withBasePath(normalized);
+    if (typeof window !== 'undefined' && window.location.pathname !== fullPath) {
+      window.history.pushState({}, '', fullPath);
       window.scrollTo?.(0, 0);
     }
   }, []);

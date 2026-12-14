@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import type { PlatformApiClient } from '../api/platformClient.js';
+import { stripBasePath, withBasePath } from '../routing.js';
 
 function createMockPlatformClient(overrides?: Partial<PlatformApiClient>): PlatformApiClient {
   return {
@@ -217,5 +218,35 @@ describe('EIP-01 Dual-Surface Landing & /app/* Workspace', () => {
     await waitFor(() => {
       expect(screen.getByTestId('ws-dashboard-error')).toHaveTextContent('Server offline');
     });
+  });
+
+  it('normalizes subpath routing under /kairo-chat-agent/ and preserves base path on navigate', async () => {
+    expect(stripBasePath('/kairo-chat-agent/', '/kairo-chat-agent/')).toBe('/');
+    expect(stripBasePath('/kairo-chat-agent', '/kairo-chat-agent/')).toBe('/');
+    expect(stripBasePath('/kairo-chat-agent/app', '/kairo-chat-agent/')).toBe('/app');
+    expect(stripBasePath('/kairo-chat-agent/app/sources', '/kairo-chat-agent/')).toBe('/app/sources');
+    expect(withBasePath('/', '/kairo-chat-agent/')).toBe('/kairo-chat-agent/');
+    expect(withBasePath('/app', '/kairo-chat-agent/')).toBe('/kairo-chat-agent/app');
+    expect(withBasePath('/app/sources', '/kairo-chat-agent/')).toBe('/kairo-chat-agent/app/sources');
+
+    vi.stubEnv('BASE_URL', '/kairo-chat-agent/');
+    try {
+      const user = userEvent.setup();
+      const mockClient = createMockPlatformClient();
+      window.history.pushState({}, '', '/kairo-chat-agent/');
+      render(<App platformClient={mockClient} />);
+
+      expect(screen.getByTestId('aurx-landing-root')).toBeInTheDocument();
+      expect(screen.getByTestId('hero-workspace-btn')).toHaveAttribute(
+        'href',
+        '/kairo-chat-agent/app'
+      );
+
+      await user.click(screen.getByTestId('hero-workspace-btn'));
+      expect(screen.getByTestId('aurx-workspace-root')).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/kairo-chat-agent/app');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

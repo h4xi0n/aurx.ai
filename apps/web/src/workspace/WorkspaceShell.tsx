@@ -15,6 +15,7 @@ import { ProjectsView } from './views/ProjectsView.js';
 import { SettingsView } from './views/SettingsView.js';
 import { SourcesView } from './views/SourcesView.js';
 import { SyncActivityView } from './views/SyncActivityView.js';
+import { withBasePath } from '../routing.js';
 
 export type WorkspaceRoute =
   | 'dashboard'
@@ -139,7 +140,7 @@ export function WorkspaceShell({
       >
         <div className="ws-sidebar-brand">
           <a
-            href="/"
+            href={withBasePath('/')}
             className="landing-brand"
             onClick={(e) => {
               e.preventDefault();
@@ -167,7 +168,7 @@ export function WorkspaceShell({
             return (
               <a
                 key={item.id}
-                href={item.path}
+                href={withBasePath(item.path)}
                 className={`ws-nav-item ${isCurrent ? 'ws-nav-item--active' : ''}`}
                 aria-current={isCurrent ? 'page' : undefined}
                 data-testid={`ws-nav-${item.id}`}
@@ -185,7 +186,7 @@ export function WorkspaceShell({
 
         <div className="ws-sidebar-footer">
           <a
-            href="/"
+            href={withBasePath('/')}
             className="landing-btn"
             onClick={(e) => {
               e.preventDefault();
