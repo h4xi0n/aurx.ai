@@ -37,7 +37,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build workspace packages and web app
-        run: pnpm --filter @aurx/core --filter @aurx/react --filter @aurx/embed --filter @aurx/web build
+        run: |
+          if [ -f CNAME ]; then
+            export VITE_BASE_PATH="/"
+          else
+            export VITE_BASE_PATH="/${GITHUB_REPOSITORY#*/}/"
+          fi
+          pnpm --filter @aurx/core --filter @aurx/react --filter @aurx/embed --filter @aurx/web build
 
       - name: Prepare GitHub Pages artifacts (SPA 404 fallback and CNAME)
         run: |
