@@ -1,0 +1,31 @@
+[Unit]
+Description=Aurx RAG AI Agent Server (@aurx/server)
+Documentation=https://github.com/h4xi0n/aurx-chat-agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aurx
+Group=aurx
+WorkingDirectory=/opt/aurx
+EnvironmentFile=/etc/aurx/server.env
+ExecStart=/usr/bin/node /opt/aurx/apps/server/dist/index.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/aurx
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=aurx-server
+
+[Install]
+WantedBy=multi-user.target

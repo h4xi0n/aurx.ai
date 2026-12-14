@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
-import { ChatStreamRequestSchema, DEFAULT_TIMEOUT_MS } from '@kairo/core/schema';
+import { ChatStreamRequestSchema, DEFAULT_TIMEOUT_MS } from '@aurx/core/schema';
 import { getAuthContext } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { assertProjectAccess } from '../middleware/rbac.js';
 import type { RagAgentService } from '../services/ragAgentService.js';
 
 export function createChatRoutes(options: {
@@ -22,6 +23,15 @@ export function createChatRoutes(options: {
 
     const auth = getAuthContext(c);
     const parsed = ChatStreamRequestSchema.parse(rawJson);
+    if (parsed.projectId) {
+      assertProjectAccess(auth, parsed.projectId);
+    }
+    const scopedOrganizationId =
+      auth.authMethod === 'api_key'
+        ? auth.organizationId
+        : auth.authConfigured && !auth.authenticated
+          ? undefined
+          : parsed.organizationId;
     // Fail fast before opening SSE stream if requested cloud provider lacks server credentials
     const resolvedProvider = ragAgentService.resolveProvider(parsed.provider);
 
@@ -46,7 +56,16 @@ export function createChatRoutes(options: {
           },
           abortController.signal,
           resolvedProvider,
-          { roles: auth.roles }
+          {
+            roles: auth.roles,
+            actorId: auth.actorId,
+            organizationId: scopedOrganizationId,
+            projectIds:
+              parsed.projectId
+                ? [parsed.projectId]
+                : auth.allowedProjectIds,
+            sourceIds: parsed.sourceIds,
+          }
         );
       } finally {
         clearTimeout(timer);

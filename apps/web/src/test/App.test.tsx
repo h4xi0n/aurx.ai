@@ -1,237 +1,290 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { KairoTelemetryEvent, SSEEvent } from '@kairo/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
-import { DemoFallbackApiClient } from '../data/demoReplay.js';
+import { STARTER_PROMPTS } from '../components/FloatingChatWidget.js';
 import { QUICKSTART_STORAGE_KEY } from '../data/snippets.js';
 
-describe('@kairo/web Marketing & Playground', () => {
+function stubMatchMedia(reducedMotion = false) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('prefers-reduced-motion') ? reducedMotion : false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+  );
+}
+
+describe('WEB-02 AURX.AI landing page & FloatingChatWidget', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    vi.restoreAllMocks();
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ code: 'UNAVAILABLE', message: 'Offline' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json' },
-      })
+    stubMatchMedia(false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new Error('Offline in unit test'))
     );
   });
 
-  it('renders the hero, 6 special feature cards, and toggles Light/Dark theme', async () => {
-    const user = userEvent.setup();
+  it('renders white/light AURX.AI landing structure with orb, story, 4 process steps, 3 capabilities, and quickstart', async () => {
     render(<App />);
 
-    expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: /Grounded intelligence, dropped into any app in minutes/i,
-      })
-    ).toBeInTheDocument();
+    const root = screen.getByTestId('aurx-landing-root');
+    expect(root).toHaveAttribute('data-theme', 'light');
+    expect(screen.getByTestId('hero-particle-orb')).toBeInTheDocument();
+    expect(document.querySelector('#story')).not.toBeNull();
+    expect(screen.getByTestId('process-steps').querySelectorAll('.process-step')).toHaveLength(4);
+    expect(screen.getByTestId('feature-grid').querySelectorAll('.feature-card')).toHaveLength(3);
+    expect(screen.getByTestId('floating-chat-fab')).toBeInTheDocument();
+    const pill = screen.getByTestId('floating-chat-pill');
+    expect(pill).toBeInTheDocument();
+    expect(pill).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining(STARTER_PROMPTS[0])
+    );
+    expect(screen.getByTestId('quickstart-code-block')).toHaveAttribute('tabindex', '0');
+    document.querySelectorAll('pre.story-code').forEach((pre) => {
+      expect(pre).toHaveAttribute('tabindex', '0');
+    });
 
-    const featureGrid = screen.getByTestId('feature-grid');
-    expect(featureGrid.querySelectorAll('.feature-card')).toHaveLength(6);
-    expect(
-      screen.getByText(/Hybrid RAG \+ Zero-Hallucination Gate/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Pre-Retrieval RBAC\/ACL Security/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Adaptive Desktop & Mobile UI/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/60 fps Streaming & Inline Citations/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Universal Drop-in SDK/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Offline Queue & PWA Continuity/i)
-    ).toBeInTheDocument();
-
-    const landingRoot = screen.getByTestId('kairo-landing-root');
-    expect(landingRoot).toHaveAttribute('data-theme', 'dark');
-
-    await user.click(screen.getByTestId('landing-theme-toggle'));
-    expect(landingRoot).toHaveAttribute('data-theme', 'light');
+    await waitFor(() => {
+      expect(screen.getByTestId('backend-status-badge')).toHaveTextContent(
+        'Demo Replay Ready'
+      );
+    });
   });
 
-  it('persists Quickstart platform tab in localStorage and shows "Copied" <= 100 ms', async () => {
+  it('persists Quickstart tab selection and shows Copied feedback', async () => {
     const user = userEvent.setup();
-    const telemetryEvents: KairoTelemetryEvent[] = [];
-
-    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: writeTextMock },
       configurable: true,
+      value: { writeText },
     });
 
-    const { unmount } = render(
-      <App onTelemetry={(e) => telemetryEvents.push(e)} />
-    );
+    render(<App />);
 
-    const webCompTab = screen.getByTestId('quickstart-tab-web-component');
-    await user.click(webCompTab);
+    const wcTab = screen.getByTestId('quickstart-tab-web-component');
+    await user.click(wcTab);
 
-    expect(window.localStorage.getItem(QUICKSTART_STORAGE_KEY)).toBe(
-      'web-component'
-    );
-    expect(screen.getByTestId('quickstart-code-block').textContent).toContain(
-      '<kairo-chat'
-    );
+    expect(wcTab).toHaveAttribute('aria-selected', 'true');
+    expect(window.localStorage.getItem(QUICKSTART_STORAGE_KEY)).toBe('web-component');
+    expect(screen.getByTestId('quickstart-code-block')).toHaveTextContent('<aurx-chat');
 
-    const start = performance.now();
     await user.click(screen.getByTestId('quickstart-copy-btn'));
-    const elapsed = performance.now() - start;
-
-    expect(screen.getByTestId('quickstart-copy-btn')).toHaveTextContent(
-      'Copied'
-    );
-    expect(elapsed).toBeLessThanOrEqual(100);
-    expect(writeTextMock).toHaveBeenCalledWith(
-      expect.stringContaining('<kairo-chat')
-    );
-    expect(
-      telemetryEvents.some(
-        (e) =>
-          e.type === 'kairo_marketing_cta_clicked' &&
-          e.cta_id === 'quickstart_copy_snippet' &&
-          e.framework_tab === 'web-component'
-      )
-    ).toBe(true);
-
-    unmount();
-    render(<App />);
-    expect(
-      screen.getByTestId('quickstart-tab-web-component')
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('quickstart-copy-btn')).toHaveTextContent('Copied');
   });
 
-  it('toggles Desktop / Mobile playground frame and falls back to Demo Replay Mode on 429', async () => {
+  it('opens compact FloatingChatWidget from triggers, focuses composer, and restores focus on Escape', async () => {
     const user = userEvent.setup();
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes('/chat/stream')) {
-        return new Response(
-          JSON.stringify({ code: 'RATE_LIMITED', message: 'Too many requests' }),
-          { status: 429, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      return new Response(JSON.stringify({ ok: false }), { status: 503 });
+    render(<App />);
+
+    await user.click(screen.getByTestId('hero-open-chat-btn'));
+
+    const dialog = screen.getByTestId('floating-chat-dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'false');
+
+    const chatRoot = screen.getByTestId('aurx-chat-root');
+    expect(chatRoot).toHaveAttribute('data-viewport', 'mobile');
+
+    const composer = screen.getByLabelText('Message input');
+    await waitFor(() => {
+      expect(composer).toHaveFocus();
     });
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('floating-chat-dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hero-open-chat-btn')).toHaveFocus();
+
+    // Open via pill pre-fills composer with active starter prompt and close falls back to FAB
+    const pill = screen.getByTestId('floating-chat-pill');
+    expect(pill).toHaveTextContent(STARTER_PROMPTS[0]);
+    await user.click(pill);
+    expect(screen.getByTestId('floating-chat-dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Message input')).toHaveValue(STARTER_PROMPTS[0]);
+    await user.click(screen.getByTestId('floating-chat-close'));
+    expect(screen.queryByTestId('floating-chat-dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('floating-chat-fab')).toHaveFocus();
+
+    // Open via navbar CTA opens empty composer
+    await user.click(screen.getByTestId('navbar-open-chat'));
+    expect(screen.getByTestId('floating-chat-dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Message input')).toHaveValue('');
+  });
+
+  it('respects layered Escape when inner Knowledge Sources dialog is open', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    expect(screen.getByTestId('floating-chat-dialog')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sources/i }));
+    expect(screen.getByTestId('aurx-knowledge-sources-panel')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('aurx-knowledge-sources-panel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('floating-chat-dialog')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByTestId('floating-chat-dialog')).not.toBeInTheDocument();
+  });
+
+  it('prevents wheel scroll chaining and renders static orb/pill under prefers-reduced-motion', async () => {
+    stubMatchMedia(true);
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
+    const user = userEvent.setup();
 
     render(<App />);
 
-    const frame = screen.getByTestId('playground-frame');
-    expect(frame).toHaveAttribute('data-preview-mode', 'desktop');
+    expect(screen.getByTestId('floating-chat-pill')).toHaveTextContent(
+      STARTER_PROMPTS[0]
+    );
+    expect(rafSpy).not.toHaveBeenCalled();
 
-    await user.click(screen.getByTestId('preview-mode-mobile'));
-    expect(frame).toHaveAttribute('data-preview-mode', 'mobile');
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    const dialog = screen.getByTestId('floating-chat-dialog');
+    const wheelEvent = new WheelEvent('wheel', {
+      deltaY: 120,
+      bubbles: true,
+      cancelable: true,
+    });
+    dialog.dispatchEvent(wheelEvent);
+    expect(wheelEvent.defaultPrevented).toBe(true);
 
-    await user.click(screen.getByTestId('preview-mode-desktop'));
-    expect(frame).toHaveAttribute('data-preview-mode', 'desktop');
+    rafSpy.mockRestore();
+  });
 
-    const input = screen.getByLabelText('Message input');
-    await user.type(input, 'How do I configure webhook retries?{enter}');
+  it('toggles desktop expanded workspace and runs offline Demo Replay with aurx-* citations', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    const dialog = screen.getByTestId('floating-chat-dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'false');
+
+    await user.click(screen.getByTestId('floating-chat-expand'));
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByTestId('aurx-chat-root')).toHaveAttribute('data-viewport', 'desktop');
+
+    const composer = screen.getByLabelText('Message input');
+    await user.type(composer, 'How do I configure webhook retries?');
+    await user.click(screen.getByRole('button', { name: /Send/i }));
 
     await waitFor(
       () => {
-        expect(screen.getByTestId('demo-replay-banner')).toHaveTextContent(
-          /Demo Replay Mode/i
-        );
+        expect(screen.getByTestId('demo-replay-banner')).toBeInTheDocument();
       },
-      { timeout: 3000 }
+      { timeout: 4000 }
     );
 
     await waitFor(
       () => {
-        expect(
-          screen.getByText(/exponential backoff with jitter/i)
-        ).toBeInTheDocument();
+        expect(dialog).toHaveTextContent('exponential backoff');
       },
-      { timeout: 3000 }
+      { timeout: 4000 }
+    );
+
+    // Closing resets isExpanded
+    fireEvent.click(screen.getByTestId('floating-chat-close'));
+    expect(screen.queryByTestId('floating-chat-dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    expect(screen.getByTestId('floating-chat-dialog')).toHaveAttribute(
+      'aria-modal',
+      'false'
     );
   });
 
-  it('DemoFallbackApiClient streams grounded step, token, citations, and done events on network error', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
-      new TypeError('Failed to fetch')
-    );
-    const onReplay = vi.fn();
-    const client = new DemoFallbackApiClient({
-      tokenDelayMs: 1,
-      onReplayActivated: onReplay,
-    });
-
-    const events: SSEEvent[] = [];
-    await client.streamChat(
-      { sessionId: 's1', message: 'Tell me about RBAC security' },
-      { onEvent: (ev) => events.push(ev) }
-    );
-
-    expect(onReplay).toHaveBeenCalledTimes(1);
-    expect(events.some((e) => e.event === 'step')).toBe(true);
-    expect(events.some((e) => e.event === 'token')).toBe(true);
-    const citationEvent = events.find((e) => e.event === 'citations');
-    expect(citationEvent).toBeDefined();
-    expect(events.at(-1)).toEqual({
-      event: 'done',
-      data: { finishReason: 'stop' },
-    });
-  });
-
-  it('uses active provider from /api/v1/health in LiveDemoSection chat requests', async () => {
+  it('shows Replay: On (disabled when offline), traps focus in expanded modal, and collapses on backdrop click', async () => {
     const user = userEvent.setup();
-    const capturedBodies: Array<Record<string, unknown>> = [];
-
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
-      const url = String(input);
-      if (url.includes('/health')) {
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            provider: 'nvidia-nim',
-            indexedDocs: 2,
-            indexedChunks: 4,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
-      if (url.includes('/chat/stream')) {
-        capturedBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
-        const encoder = new TextEncoder();
-        const stream = new ReadableStream<Uint8Array>({
-          start(controller) {
-            controller.enqueue(
-              encoder.encode('event: token\ndata: {"delta":"NIM response"}\n\n')
-            );
-            controller.enqueue(
-              encoder.encode('event: done\ndata: {"finishReason":"stop"}\n\n')
-            );
-            controller.close();
-          },
-        });
-        return new Response(stream, {
-          status: 200,
-          headers: { 'Content-Type': 'text/event-stream' },
-        });
-      }
-      return new Response(JSON.stringify({ ok: false }), { status: 404 });
-    });
-
     render(<App />);
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith('/api/v1/health', expect.anything());
+      expect(screen.getByTestId('backend-status-badge')).toHaveTextContent(
+        'Demo Replay Ready'
+      );
     });
 
-    const input = screen.getByLabelText('Message input');
-    await user.type(input, 'Hello NIM{enter}');
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    const replayToggle = screen.getByTestId('toggle-demo-replay');
+    expect(replayToggle).toHaveTextContent('Replay: On');
+    expect(replayToggle).toBeDisabled();
+    expect(replayToggle).toHaveAttribute('aria-pressed', 'true');
+
+    // Expand modal
+    const background = screen.getByTestId('landing-background-content');
+    expect(background).not.toHaveAttribute('inert');
+    expect(background).not.toHaveAttribute('aria-hidden');
+
+    await user.click(screen.getByTestId('floating-chat-expand'));
+    const dialog = screen.getByTestId('floating-chat-dialog');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(background).toHaveAttribute('inert');
+    expect(background).toHaveAttribute('aria-hidden', 'true');
+
+    // Focus trap wraps Tab from last element to first element inside dialog
+    const closeBtn = screen.getByTestId('floating-chat-close');
+    const expandBtn = screen.getByTestId('floating-chat-expand');
+    const sendBtn = screen.getByRole('button', { name: 'Send message' });
+    // Note: Send button is disabled when empty, so focusable elements end at textarea or last enabled button
+    const textarea = screen.getByLabelText('Message input');
+    textarea.focus();
+    expect(textarea).toHaveFocus();
+    await user.keyboard('{Tab}');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    // Shift+Tab from first focusable wraps to last focusable inside dialog
+    expandBtn.focus();
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(closeBtn).toBeInTheDocument();
+    expect(sendBtn).toBeDisabled();
+
+    // Clicking backdrop directly collapses expanded modal to compact
+    const backdrop = screen.getByTestId('floating-chat-backdrop');
+    fireEvent.click(backdrop);
+    expect(screen.getByTestId('floating-chat-dialog')).toHaveAttribute(
+      'aria-modal',
+      'false'
+    );
+    expect(background).not.toHaveAttribute('inert');
+    expect(background).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('allows toggling Replay: Off <-> Replay: On when backend is online', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, provider: 'mock' }),
+      })
+    );
+    const user = userEvent.setup();
+    render(<App />);
 
     await waitFor(() => {
-      expect(capturedBodies).toHaveLength(1);
+      expect(screen.getByTestId('backend-status-badge')).toHaveTextContent(
+        'Live Server Connected'
+      );
     });
-    expect(capturedBodies[0]?.provider).toBe('nvidia-nim');
+
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    const replayToggle = screen.getByTestId('toggle-demo-replay');
+    expect(replayToggle).toBeEnabled();
+    expect(replayToggle).toHaveTextContent('Replay: Off');
+    expect(replayToggle).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(replayToggle);
+    expect(replayToggle).toHaveTextContent('Replay: On');
+    expect(replayToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('demo-replay-banner')).toBeInTheDocument();
   });
 });

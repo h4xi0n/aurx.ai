@@ -1,15 +1,25 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
-import type { UserRole } from '@kairo/core/schema';
+import type { PlatformStorageAdapter } from '@aurx/core/adapters';
+import { orgRoleToUserRole, type OrgRole, type UserRole } from '@aurx/core/schema';
 import type { ServerEnvConfig } from '../adapters/llmProviders.js';
 
 export interface AuthContext {
   roles: UserRole[];
+  orgRole: OrgRole;
+  organizationId: string;
+  actorId: string;
+  allowedProjectIds?: string[];
   authenticated: boolean;
   authConfigured: boolean;
+  authMethod: 'token' | 'api_key' | 'anonymous';
 }
 
 const requestAuthMap = new WeakMap<object, AuthContext>();
+
+export function hashApiKey(rawKey: string): string {
+  return createHash('sha256').update(rawKey, 'utf8').digest('hex');
+}
 
 function constantTimeTokenMatch(provided: string, expected: string): boolean {
   if (!provided || !expected) return false;
@@ -29,7 +39,7 @@ function extractAuthToken(
     }
   }
 
-  const customToken = headers.get('x-kairo-auth-token');
+  const customToken = headers.get('x-aurx-auth-token');
   if (customToken && customToken.trim().length > 0) {
     return customToken.trim();
   }
@@ -37,53 +47,103 @@ function extractAuthToken(
   return null;
 }
 
+function orgRoleToRolesList(orgRole: OrgRole): UserRole[] {
+  const mapped = orgRoleToUserRole(orgRole);
+  if (mapped === 'admin') return ['admin', 'staff', 'patient'];
+  if (mapped === 'staff') return ['staff', 'patient'];
+  return ['patient'];
+}
+
 /**
- * Resolves verified server-side RBAC roles from `Authorization: Bearer <token>`
- * or `X-Kairo-Auth-Token`. Never trusts unverified client-claimed roles and
- * defaults strictly to `['patient']`.
+ * Synchronous RBAC resolver for legacy static tokens (`AURX_ADMIN_TOKEN`, `AURX_STAFF_TOKEN`).
  */
 export function resolveAuthContext(
   headers: { get(name: string): string | undefined | null },
   env: ServerEnvConfig = process.env
 ): AuthContext {
-  const staffToken = env.KAIRO_STAFF_TOKEN?.trim() || '';
-  const adminToken = env.KAIRO_ADMIN_TOKEN?.trim() || '';
-  const authConfigured = Boolean(staffToken || adminToken);
+  const staffToken = env.AURX_STAFF_TOKEN?.trim() || '';
+  const adminToken = env.AURX_ADMIN_TOKEN?.trim() || '';
+  const nodeEnv = env.NODE_ENV ?? process.env.NODE_ENV;
+  const allowInsecureDevAuth =
+    (env.AURX_ALLOW_INSECURE_DEV_AUTH ?? process.env.AURX_ALLOW_INSECURE_DEV_AUTH) === 'true';
+  const authConfigured =
+    Boolean(staffToken || adminToken) || (nodeEnv === 'production' && !allowInsecureDevAuth);
+  const organizationId = 'default';
 
   const presentedToken = extractAuthToken(headers);
   if (!presentedToken || !authConfigured) {
     return {
       roles: ['patient'],
+      orgRole: 'viewer',
+      organizationId,
+      actorId: 'anonymous',
       authenticated: false,
       authConfigured,
+      authMethod: 'anonymous',
     };
   }
 
   if (adminToken && constantTimeTokenMatch(presentedToken, adminToken)) {
     return {
       roles: ['admin', 'staff', 'patient'],
+      orgRole: 'owner',
+      organizationId,
+      actorId: 'token:admin',
       authenticated: true,
       authConfigured,
+      authMethod: 'token',
     };
   }
 
   if (staffToken && constantTimeTokenMatch(presentedToken, staffToken)) {
     return {
       roles: ['staff', 'patient'],
+      orgRole: 'engineer',
+      organizationId,
+      actorId: 'token:staff',
       authenticated: true,
       authConfigured,
+      authMethod: 'token',
     };
   }
 
   return {
     roles: ['patient'],
+    orgRole: 'viewer',
+    organizationId,
+    actorId: 'anonymous',
     authenticated: false,
     authConfigured,
+    authMethod: 'anonymous',
   };
 }
 
-export function createAuthMiddleware(env: ServerEnvConfig = process.env): MiddlewareHandler {
+export function createAuthMiddleware(
+  env: ServerEnvConfig = process.env,
+  platformStorage?: PlatformStorageAdapter | null
+): MiddlewareHandler {
   return async (c, next) => {
+    const presentedToken = extractAuthToken(c.req.raw.headers);
+    if (presentedToken && presentedToken.startsWith('aurx_live_') && platformStorage) {
+      const keyHash = hashApiKey(presentedToken);
+      const keyRecord = await platformStorage.findApiKeyByHash(keyHash);
+      if (keyRecord) {
+        const auth: AuthContext = {
+          roles: orgRoleToRolesList(keyRecord.role),
+          orgRole: keyRecord.role,
+          organizationId: keyRecord.organizationId,
+          actorId: `apikey:${keyRecord.id}`,
+          allowedProjectIds: keyRecord.projectIds,
+          authenticated: true,
+          authConfigured: true,
+          authMethod: 'api_key',
+        };
+        requestAuthMap.set(c.req.raw, auth);
+        await next();
+        return;
+      }
+    }
+
     const auth = resolveAuthContext(c.req.raw.headers, env);
     requestAuthMap.set(c.req.raw, auth);
     await next();

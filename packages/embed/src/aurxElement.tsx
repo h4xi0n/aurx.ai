@@ -1,6 +1,6 @@
 import { createRoot, type Root } from 'react-dom/client';
-import type { KairoApiClient, PendingQueue, SessionStore } from '@kairo/core';
-import { KAIRO_ALL_CSS, KairoChat } from '@kairo/react';
+import type { AurxApiClient, PendingQueue, SessionStore } from '@aurx/core';
+import { AURX_ALL_CSS, AurxChat } from '@aurx/react';
 
 const BaseHTMLElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined'
@@ -17,23 +17,28 @@ const OBSERVED_ATTRIBUTES = [
   'agent-name',
   'model-provider',
   'welcome-message',
+  'compact',
 ] as const;
 
 const HOST_LAYOUT_CSS = `:host { display: block; width: 100%; height: 100%; }
-.kairo-shadow-mount { width: 100%; height: 100%; }`;
+.aurx-shadow-mount { width: 100%; height: 100%; }`;
 
 /**
- * Framework-agnostic `<kairo-chat>` Custom Element rendering {@link KairoChat}
- * inside an isolated Shadow DOM root with bundled `@kairo/react` styles.
+ * Framework-agnostic `<aurx-chat>` Custom Element rendering {@link AurxChat}
+ * inside an isolated Shadow DOM root with bundled `@aurx/react` styles.
+ *
+ * Observed attributes: `endpoint`, `theme`, `title`, `domain-preset`, `audience`,
+ * `auth-token`, `agent-name`, `model-provider`, `welcome-message`, and `compact`
+ * (enabled whenever present and not `"false"`).
  */
-export class KairoChatElement extends BaseHTMLElement {
+export class AurxChatElement extends BaseHTMLElement {
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRIBUTES;
   }
 
   private _config: unknown = undefined;
   private _hasExplicitConfig = false;
-  private _apiClient?: KairoApiClient;
+  private _apiClient?: AurxApiClient;
   private _sessionStore?: SessionStore;
   private _pendingQueue?: PendingQueue;
   private _shadowRootRef: ShadowRoot | null = null;
@@ -59,11 +64,11 @@ export class KairoChatElement extends BaseHTMLElement {
     }
   }
 
-  get apiClient(): KairoApiClient | undefined {
+  get apiClient(): AurxApiClient | undefined {
     return this._apiClient;
   }
 
-  set apiClient(value: KairoApiClient | undefined) {
+  set apiClient(value: AurxApiClient | undefined) {
     this._apiClient = value;
     if (this.isConnected) {
       this.render();
@@ -111,6 +116,7 @@ export class KairoChatElement extends BaseHTMLElement {
     this.unmountReact();
   }
 
+  /** Unmounts the internal React tree and removes the custom element from the DOM. */
   destroy(): void {
     this.unmountReact();
     this.remove();
@@ -121,22 +127,22 @@ export class KairoChatElement extends BaseHTMLElement {
       this._shadowRootRef = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
     }
 
-    if (!this._shadowRootRef.querySelector('style[data-kairo-styles]')) {
+    if (!this._shadowRootRef.querySelector('style[data-aurx-styles]')) {
       const styleEl = document.createElement('style');
-      styleEl.setAttribute('data-kairo-styles', 'true');
-      styleEl.textContent = `${HOST_LAYOUT_CSS}\n${KAIRO_ALL_CSS}`;
+      styleEl.setAttribute('data-aurx-styles', 'true');
+      styleEl.textContent = `${HOST_LAYOUT_CSS}\n${AURX_ALL_CSS}`;
       this._shadowRootRef.appendChild(styleEl);
     }
 
     if (!this._mountNode) {
       const existingMount = this._shadowRootRef.querySelector<HTMLDivElement>(
-        '.kairo-shadow-mount'
+        '.aurx-shadow-mount'
       );
       if (existingMount) {
         this._mountNode = existingMount;
       } else {
         const mount = document.createElement('div');
-        mount.className = 'kairo-shadow-mount';
+        mount.className = 'aurx-shadow-mount';
         this._shadowRootRef.appendChild(mount);
         this._mountNode = mount;
       }
@@ -185,7 +191,7 @@ export class KairoChatElement extends BaseHTMLElement {
     }
 
     return {
-      agentName: 'Kairo Assistant',
+      agentName: 'Aurx Assistant',
       modelProvider: 'mock',
       knowledgeSources: [],
       theme: 'light',
@@ -202,9 +208,13 @@ export class KairoChatElement extends BaseHTMLElement {
       this._reactRoot = createRoot(this._mountNode);
     }
 
+    const compact =
+      this.hasAttribute('compact') && this.getAttribute('compact') !== 'false';
+
     this._reactRoot.render(
-      <KairoChat
+      <AurxChat
         config={this.resolveConfig()}
+        compact={compact}
         apiClient={this._apiClient}
         sessionStore={this._sessionStore}
         pendingQueue={this._pendingQueue}
@@ -221,14 +231,14 @@ export class KairoChatElement extends BaseHTMLElement {
 }
 
 /**
- * Registers the `<kairo-chat>` Custom Element if running in a browser and not yet defined.
+ * Registers the `<aurx-chat>` Custom Element if running in a browser and not yet defined.
  */
-export function registerKairoElement(tagName = 'kairo-chat'): void {
+export function registerAurxElement(tagName = 'aurx-chat'): void {
   if (
     typeof window !== 'undefined' &&
     typeof customElements !== 'undefined' &&
     !customElements.get(tagName)
   ) {
-    customElements.define(tagName, KairoChatElement);
+    customElements.define(tagName, AurxChatElement);
   }
 }

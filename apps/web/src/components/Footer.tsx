@@ -1,4 +1,8 @@
-export function Footer() {
+export interface FooterProps {
+  onOpenChat: () => void;
+}
+
+export function Footer({ onOpenChat }: FooterProps) {
   return (
     <footer id="security" className="landing-footer">
       <div className="landing-container landing-footer-grid">
@@ -15,15 +19,26 @@ export function Footer() {
         </div>
 
         <div className="landing-footer-links" aria-label="Footer links">
-          <a href="#features" className="landing-nav-link">
-            Core Capabilities
+          <a href="#story" className="landing-nav-link">
+            Architecture
           </a>
-          <a href="#playground" className="landing-nav-link">
-            Live Playground
+          <a href="#process" className="landing-nav-link">
+            Pipeline
+          </a>
+          <a href="#capabilities" className="landing-nav-link">
+            Capabilities
           </a>
           <a href="#quickstart" className="landing-nav-link">
             SDK Quickstart
           </a>
+          <button
+            type="button"
+            className="landing-btn"
+            onClick={onOpenChat}
+            data-testid="footer-open-chat"
+          >
+            Open Live Chat
+          </button>
         </div>
       </div>
     </footer>

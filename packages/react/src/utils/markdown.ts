@@ -1,7 +1,7 @@
-import { isSafeUri, sanitizeMarkdownHtml } from '@kairo/core';
+import { isSafeUri, sanitizeMarkdownHtml } from '@aurx/core';
 
 /**
- * Converts a subset of Markdown into HTML and sanitizes it via `@kairo/core`
+ * Converts a subset of Markdown into HTML and sanitizes it via `@aurx/core`
  * `sanitizeMarkdownHtml` to strip dangerous tags, event handlers, and URIs.
  */
 export function renderSafeMarkdownHtml(raw: string): string {

@@ -1,2 +1,2 @@
 export * from './sseParser.js';
-export * from './kairoClient.js';
+export * from './aurxClient.js';

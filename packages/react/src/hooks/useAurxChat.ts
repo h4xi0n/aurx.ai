@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  KairoApiClient,
+  AurxApiClient,
   type AgentStep,
   type ChatMessage,
-  type KairoConfig,
+  type AurxConfig,
   type SSEEvent,
-} from '@kairo/core';
-import { createId, type UseKairoSessionResult } from './useKairoSession.js';
+} from '@aurx/core';
+import { createId, type UseAurxSessionResult } from './useAurxSession.js';
 
 export type ChatUiState = 'idle' | 'streaming' | 'error' | 'offline_queued';
 
-export interface UseKairoChatOptions {
-  config: KairoConfig;
-  session: UseKairoSessionResult;
-  apiClient?: KairoApiClient;
+export interface UseAurxChatOptions {
+  config: AurxConfig;
+  session: UseAurxSessionResult;
+  apiClient?: AurxApiClient;
   viewport: 'desktop' | 'mobile';
 }
 
-export interface UseKairoChatResult {
+export interface UseAurxChatResult {
   uiState: ChatUiState;
   isOffline: boolean;
   sendMessage: (prompt: string) => Promise<void>;
@@ -30,13 +30,13 @@ export interface UseKairoChatResult {
  * Orchestrates RAG streaming, 60 fps `requestAnimationFrame` token batching,
  * `AbortController` cancellation/retry, and offline prompt queueing.
  */
-export function useKairoChat(options: UseKairoChatOptions): UseKairoChatResult {
+export function useAurxChat(options: UseAurxChatOptions): UseAurxChatResult {
   const { config, session, viewport } = options;
 
   const client = useMemo(
     () =>
       options.apiClient ??
-      new KairoApiClient({
+      new AurxApiClient({
         apiBaseUrl: config.apiBaseUrl,
         timeoutMs: config.timeoutMs,
         authToken: config.authToken,
@@ -197,7 +197,7 @@ export function useKairoChat(options: UseKairoChatOptions): UseKairoChatResult {
             )
           );
           config.onTelemetry?.({
-            type: 'kairo_retrieval_empty',
+            type: 'aurx_retrieval_empty',
             session_id: sessionId,
             threshold: event.data.threshold,
             fallback_shown: true,
@@ -331,7 +331,7 @@ export function useKairoChat(options: UseKairoChatOptions): UseKairoChatResult {
         );
         setUiState('offline_queued');
         config.onTelemetry?.({
-          type: 'kairo_query_submitted',
+          type: 'aurx_query_submitted',
           session_id: sessionId,
           viewport,
           has_attachments: false,
@@ -341,7 +341,7 @@ export function useKairoChat(options: UseKairoChatOptions): UseKairoChatResult {
       }
 
       config.onTelemetry?.({
-        type: 'kairo_query_submitted',
+        type: 'aurx_query_submitted',
         session_id: sessionId,
         viewport,
         has_attachments: false,

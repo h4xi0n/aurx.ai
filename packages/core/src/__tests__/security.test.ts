@@ -7,14 +7,14 @@ import { scanOutputLeakage } from '../security/leakage.js';
 describe('sanitizeMarkdownHtml & redactSecrets (#6)', () => {
   it('strips <script>, <iframe>, on* handlers, and javascript:/data:text/html URIs', () => {
     const dirty = [
-      'Hello **Kairo**!',
+      'Hello **AURX.AI**!',
       '<script>alert(1)</script>',
       '<iframe src="https://evil.example"></iframe>',
       '<img src="x" onerror="alert(1)">',
       '<a href="javascript:alert(1)" onclick="steal()">bad link</a>',
       '<a href="data:text/html,<script>alert(1)</script>">data link</a>',
       '[click me](javascript:alert(1))',
-      '[safe docs](https://kairo.dev/docs)',
+      '[safe docs](https://aurx.ai/docs)',
       '<p>Safe paragraph with <code>inline code</code>.</p>',
     ].join('\n');
 
@@ -26,7 +26,7 @@ describe('sanitizeMarkdownHtml & redactSecrets (#6)', () => {
     expect(clean).not.toContain('onclick');
     expect(clean).not.toContain('javascript:');
     expect(clean).not.toContain('data:text/html');
-    expect(clean).toContain('[safe docs](https://kairo.dev/docs)');
+    expect(clean).toContain('[safe docs](https://aurx.ai/docs)');
     expect(clean).toContain('<p>Safe paragraph with <code>inline code</code>.</p>');
   });
 

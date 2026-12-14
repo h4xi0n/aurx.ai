@@ -1,42 +1,42 @@
-import type { KairoApiClient, PendingQueue, SessionStore } from '@kairo/core';
-import { KairoChatElement, registerKairoElement } from './kairoElement.js';
+import type { AurxApiClient, PendingQueue, SessionStore } from '@aurx/core';
+import { AurxChatElement, registerAurxElement } from './aurxElement.js';
 
-export { KairoChatElement, registerKairoElement } from './kairoElement.js';
+export { AurxChatElement, registerAurxElement } from './aurxElement.js';
 
 /**
- * Optional dependency overrides for {@link Kairo.init}.
+ * Optional dependency overrides for {@link Aurx.init}.
  */
-export interface KairoInitOptions {
-  apiClient?: KairoApiClient;
+export interface AurxInitOptions {
+  apiClient?: AurxApiClient;
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
 }
 
 /**
- * Imperative handle returned by {@link Kairo.init} for updating config or unmounting.
+ * Imperative handle returned by {@link Aurx.init} for updating config or unmounting.
  */
-export interface KairoInstance {
-  element: KairoChatElement;
+export interface AurxInstance {
+  element: AurxChatElement;
   update: (config: unknown) => void;
   destroy: () => void;
 }
 
-registerKairoElement();
+registerAurxElement();
 
 /**
- * Imperative mount helper for embedding `<kairo-chat>` in any DOM or vanilla JS host.
+ * Imperative mount helper for embedding `<aurx-chat>` in any DOM or vanilla JS host.
  */
-export const Kairo = {
+export const Aurx = {
   init(
     config: unknown,
     target?: string | HTMLElement,
-    options?: KairoInitOptions
-  ): KairoInstance {
+    options?: AurxInitOptions
+  ): AurxInstance {
     if (typeof document === 'undefined') {
-      throw new Error('Kairo.init requires a browser DOM environment.');
+      throw new Error('Aurx.init requires a browser DOM environment.');
     }
 
-    registerKairoElement();
+    registerAurxElement();
 
     let host: HTMLElement | null = null;
     let createdWrapper = false;
@@ -44,18 +44,18 @@ export const Kairo = {
     if (typeof target === 'string') {
       host = document.querySelector<HTMLElement>(target);
       if (!host) {
-        throw new Error(`Kairo.init: target element "${target}" not found.`);
+        throw new Error(`Aurx.init: target element "${target}" not found.`);
       }
     } else if (target instanceof HTMLElement) {
       host = target;
     } else {
       host = document.createElement('div');
-      host.setAttribute('data-kairo-container', 'true');
+      host.setAttribute('data-aurx-container', 'true');
       document.body.appendChild(host);
       createdWrapper = true;
     }
 
-    const element = document.createElement('kairo-chat') as KairoChatElement;
+    const element = document.createElement('aurx-chat') as AurxChatElement;
     if (options?.apiClient) element.apiClient = options.apiClient;
     if (options?.sessionStore) element.sessionStore = options.sessionStore;
     if (options?.pendingQueue) element.pendingQueue = options.pendingQueue;

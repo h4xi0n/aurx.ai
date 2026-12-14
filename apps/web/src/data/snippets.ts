@@ -9,26 +9,26 @@ export interface QuickstartSnippet {
   notes: string;
 }
 
-export const QUICKSTART_STORAGE_KEY = 'kairo.quickstart.tab';
+export const QUICKSTART_STORAGE_KEY = 'aurx.quickstart.tab';
 
 export const QUICKSTART_SNIPPETS: QuickstartSnippet[] = [
   {
     id: 'react',
     label: 'React / Desktop',
-    installCmd: 'pnpm add @kairo/react @kairo/core',
+    installCmd: 'pnpm add @aurx/react @aurx/core',
     filename: 'App.tsx',
     notes: 'Renders the adaptive 3-pane workspace on desktop (>= 1024px) with keyboard shortcuts and side-panel citations.',
-    code: `import '@kairo/react/styles.css';
-import { KairoChat } from '@kairo/react';
+    code: `import '@aurx/react/styles.css';
+import { AurxChat } from '@aurx/react';
 
 export function SupportAssistant() {
   return (
-    <KairoChat
+    <AurxChat
       config={{
-        agentName: 'Kairo',
+        agentName: 'AURX.AI',
         apiBaseUrl: '/api/v1',
         modelProvider: 'openai',
-        theme: 'dark',
+        theme: 'light',
         knowledgeSources: [
           { id: 'docs', title: 'Product Docs', type: 'document' },
         ],
@@ -41,19 +41,19 @@ export function SupportAssistant() {
   {
     id: 'mobile',
     label: 'Mobile / PWA',
-    installCmd: 'pnpm add @kairo/react @kairo/core',
+    installCmd: 'pnpm add @aurx/react @aurx/core',
     filename: 'MobileChatShell.tsx',
     notes: 'Automatically switches to single-column stream, slide-over history drawer, >= 48x48px touch targets, and bottom-sheet citations.',
-    code: `import '@kairo/react/styles.css';
-import { KairoChat } from '@kairo/react';
+    code: `import '@aurx/react/styles.css';
+import { AurxChat } from '@aurx/react';
 
 // Pair with <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 export function MobileChatShell() {
   return (
     <main style={{ height: '100dvh' }}>
-      <KairoChat
+      <AurxChat
         config={{
-          agentName: 'Kairo Mobile',
+          agentName: 'AURX.AI Mobile',
           apiBaseUrl: 'https://api.yourapp.com/api/v1',
           modelProvider: 'anthropic',
           theme: 'system',
@@ -68,20 +68,20 @@ export function MobileChatShell() {
   },
   {
     id: 'web-component',
-    label: 'Web Component <kairo-chat>',
-    installCmd: 'pnpm add @kairo/embed',
+    label: 'Web Component <aurx-chat>',
+    installCmd: 'pnpm add @aurx/embed',
     filename: 'index.html',
     notes: 'Framework-agnostic Shadow DOM custom element with full CSS isolation for Vue, Svelte, Astro, or static HTML.',
     code: `<script type="module">
-  import '@kairo/embed';
+  import '@aurx/embed';
 </script>
 
-<kairo-chat
-  agent-name="Kairo"
+<aurx-chat
+  agent-name="AURX.AI"
   api-base-url="/api/v1"
   model-provider="gemini"
-  theme="dark"
-></kairo-chat>`,
+  theme="light"
+></aurx-chat>`,
   },
 ];
 

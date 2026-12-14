@@ -1,11 +1,11 @@
 {
-  "name": "Kairo — Grounded RAG AI Agent",
-  "short_name": "Kairo",
+  "name": "AURX.AI — Grounded RAG AI Agent",
+  "short_name": "AURX.AI",
   "description": "Grounded intelligence, dropped into any app in minutes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "theme_color": "#09090b",
   "icons": [
     {
       "src": "/favicon.svg",

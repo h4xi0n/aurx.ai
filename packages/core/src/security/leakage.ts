@@ -1,3 +1,4 @@
+import type { DomainPreset } from '../schema/config.js';
 import { redactPhi, redactSecrets } from './redact.js';
 
 export interface OutputLeakageScanResult {
@@ -43,7 +44,10 @@ const INTERNAL_LEAKAGE_PATTERNS: Array<{
  * Deterministic post-LLM output scanner that redacts accidental internal prompt tags,
  * classification/ACL markers, filesystem paths, API secrets, and PHI.
  */
-export function scanOutputLeakage(output: string): OutputLeakageScanResult {
+export function scanOutputLeakage(
+  output: string,
+  options?: { domainPreset?: DomainPreset }
+): OutputLeakageScanResult {
   if (!output) {
     return { content: output, redacted: false, findings: [] };
   }
@@ -65,10 +69,12 @@ export function scanOutputLeakage(output: string): OutputLeakageScanResult {
     current = afterSecrets;
   }
 
-  const afterPhi = redactPhi(current);
-  if (afterPhi !== current) {
-    findings.push('phi');
-    current = afterPhi;
+  if (!options?.domainPreset || options.domainPreset === 'healthcare') {
+    const afterPhi = redactPhi(current);
+    if (afterPhi !== current) {
+      findings.push('phi');
+      current = afterPhi;
+    }
   }
 
   return {

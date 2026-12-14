@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ALLOWED_UPLOAD_EXTENSIONS,
-  KairoApiClient,
+  AurxApiClient,
   MAX_UPLOAD_SIZE_BYTES,
   type IngestedDocument,
-  type KairoConfig,
-} from '@kairo/core';
+  type AurxConfig,
+} from '@aurx/core';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 
 export interface KnowledgeSourcesPanelProps {
   isOpen: boolean;
-  config: KairoConfig;
-  apiClient: KairoApiClient;
+  config: AurxConfig;
+  apiClient: AurxApiClient;
   onClose: () => void;
 }
 
@@ -78,7 +78,7 @@ export function KnowledgeSourcesPanel({
       setUploadError(msg);
       setUploadStatus(null);
       config.onTelemetry?.({
-        type: 'kairo_doc_ingested',
+        type: 'aurx_doc_ingested',
         file_ext: ext || 'unknown',
         file_size_bytes: file.size,
         chunk_count: 0,
@@ -92,7 +92,7 @@ export function KnowledgeSourcesPanel({
       setUploadError(msg);
       setUploadStatus(null);
       config.onTelemetry?.({
-        type: 'kairo_doc_ingested',
+        type: 'aurx_doc_ingested',
         file_ext: ext,
         file_size_bytes: file.size,
         chunk_count: 0,
@@ -109,7 +109,7 @@ export function KnowledgeSourcesPanel({
       setDocuments((prev) => [result.document, ...prev]);
       setUploadStatus(`Indexed (${result.document.chunkCount} chunks)`);
       config.onTelemetry?.({
-        type: 'kairo_doc_ingested',
+        type: 'aurx_doc_ingested',
         file_ext: result.document.ext,
         file_size_bytes: result.document.sizeBytes,
         chunk_count: result.document.chunkCount,
@@ -121,7 +121,7 @@ export function KnowledgeSourcesPanel({
       setUploadError(message);
       setUploadStatus(null);
       config.onTelemetry?.({
-        type: 'kairo_doc_ingested',
+        type: 'aurx_doc_ingested',
         file_ext: ext,
         file_size_bytes: file.size,
         chunk_count: 0,
@@ -150,24 +150,24 @@ export function KnowledgeSourcesPanel({
 
   return (
     <div
-      className="kairo-modal-backdrop"
+      className="aurx-modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={modalRef}
-        className="kairo-modal"
+        className="aurx-modal"
         role="dialog"
         aria-modal="true"
         aria-label="Knowledge Sources"
-        data-testid="kairo-knowledge-sources-panel"
+        data-testid="aurx-knowledge-sources-panel"
       >
-        <div className="kairo-inspector-header">
+        <div className="aurx-inspector-header">
           <strong>Knowledge Sources</strong>
           <button
             type="button"
-            className="kairo-btn kairo-btn--ghost kairo-touch-target"
+            className="aurx-btn aurx-btn--ghost aurx-touch-target"
             onClick={onClose}
             aria-label="Close knowledge sources"
           >
@@ -175,20 +175,20 @@ export function KnowledgeSourcesPanel({
           </button>
         </div>
 
-        <div className="kairo-modal-body">
+        <div className="aurx-modal-body">
           <div>
             <label
-              htmlFor="kairo-doc-upload"
+              htmlFor="aurx-doc-upload"
               style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}
             >
               Upload knowledge document
             </label>
-            <p style={{ margin: '0 0 6px', fontSize: '0.75rem', color: 'var(--kairo-text-muted)' }}>
+            <p style={{ margin: '0 0 6px', fontSize: '0.75rem', color: 'var(--aurx-text-muted)' }}>
               Supported formats: .md, .txt, .json, .pdf
             </p>
             <input
-              id="kairo-doc-upload"
-              className="kairo-file-input"
+              id="aurx-doc-upload"
+              className="aurx-file-input"
               type="file"
               accept=".md,.txt,.json,.pdf"
               onChange={handleFileChange}
@@ -197,13 +197,13 @@ export function KnowledgeSourcesPanel({
           </div>
 
           {uploadStatus ? (
-            <div role="status" className="kairo-badge kairo-badge--public">
+            <div role="status" className="aurx-badge aurx-badge--public">
               {uploadStatus}
             </div>
           ) : null}
 
           {uploadError ? (
-            <div role="alert" className="kairo-inline-error">
+            <div role="alert" className="aurx-inline-error">
               <span>{uploadError}</span>
             </div>
           ) : null}
@@ -225,12 +225,12 @@ export function KnowledgeSourcesPanel({
                         justifyContent: 'space-between',
                         gap: '8px',
                         padding: '8px 10px',
-                        border: '1px solid var(--kairo-border-subtle)',
-                        borderRadius: 'var(--kairo-radius-sm)',
+                        border: '1px solid var(--aurx-border-subtle)',
+                        borderRadius: 'var(--aurx-radius-sm)',
                       }}
                     >
                       <span>{src.title}</span>
-                      <span className={`kairo-badge kairo-badge--${vis}`}>
+                      <span className={`aurx-badge aurx-badge--${vis}`}>
                         {vis}
                       </span>
                     </li>
@@ -257,16 +257,16 @@ export function KnowledgeSourcesPanel({
                         justifyContent: 'space-between',
                         gap: '8px',
                         padding: '8px 10px',
-                        border: '1px solid var(--kairo-border-subtle)',
-                        borderRadius: 'var(--kairo-radius-sm)',
+                        border: '1px solid var(--aurx-border-subtle)',
+                        borderRadius: 'var(--aurx-radius-sm)',
                       }}
                     >
                       <div>
                         <strong>{doc.filename}</strong>{' '}
-                        <span className="kairo-badge">
+                        <span className="aurx-badge">
                           Indexed ({doc.chunkCount} chunks)
                         </span>{' '}
-                        <span className={`kairo-badge kairo-badge--${vis}`}>
+                        <span className={`aurx-badge aurx-badge--${vis}`}>
                           {vis}
                         </span>
                       </div>
@@ -274,7 +274,7 @@ export function KnowledgeSourcesPanel({
                         <div style={{ display: 'inline-flex', gap: '4px' }}>
                           <button
                             type="button"
-                            className="kairo-btn kairo-btn--danger kairo-touch-target"
+                            className="aurx-btn aurx-btn--danger aurx-touch-target"
                             onClick={() => void handleDelete(doc.id)}
                             disabled={deletingId === doc.id}
                             aria-label={`Confirm delete ${doc.filename}`}
@@ -283,7 +283,7 @@ export function KnowledgeSourcesPanel({
                           </button>
                           <button
                             type="button"
-                            className="kairo-btn kairo-btn--ghost kairo-touch-target"
+                            className="aurx-btn aurx-btn--ghost aurx-touch-target"
                             onClick={() => setConfirmDeleteId(null)}
                             disabled={deletingId === doc.id}
                             aria-label="Cancel delete"
@@ -294,7 +294,7 @@ export function KnowledgeSourcesPanel({
                       ) : (
                         <button
                           type="button"
-                          className="kairo-btn kairo-btn--ghost kairo-touch-target"
+                          className="aurx-btn aurx-btn--ghost aurx-touch-target"
                           onClick={() => setConfirmDeleteId(doc.id)}
                           disabled={deletingId === doc.id}
                           aria-label={`Delete ${doc.filename}`}

@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { sanitizeMarkdownHtml, type Citation } from '@kairo/core';
+import { sanitizeMarkdownHtml, type Citation } from '@aurx/core';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import type { ViewportBreakpoint } from '../hooks/useViewportBreakpoint.js';
+import {
+  formatCitationLocation,
+  formatEpistemicTierLabel,
+  isSafeExternalUrl,
+} from '../utils/citations.js';
 
 export interface CitationInspectorProps {
   citation: Citation | null;
@@ -31,10 +36,10 @@ export function CitationInspector({
 
   const panelClass =
     breakpoint === 'mobile'
-      ? 'kairo-inspector-mobile'
+      ? 'aurx-inspector-mobile'
       : breakpoint === 'tablet'
-        ? 'kairo-inspector-tablet'
-        : 'kairo-inspector-desktop';
+        ? 'aurx-inspector-tablet'
+        : 'aurx-inspector-desktop';
 
   const safeExcerpt = sanitizeMarkdownHtml(citation.excerpt);
 
@@ -59,12 +64,12 @@ export function CitationInspector({
       role={isModalOverlay ? 'dialog' : 'region'}
       aria-modal={isModalOverlay ? true : undefined}
       aria-label={`Citation ${citation.index} details`}
-      data-testid="kairo-citation-inspector"
+      data-testid="aurx-citation-inspector"
       data-presentation={breakpoint === 'mobile' ? 'bottom-sheet' : 'side-panel'}
     >
       {breakpoint === 'mobile' ? (
         <div
-          className="kairo-sheet-handle"
+          className="aurx-sheet-handle"
           aria-hidden="true"
           onTouchStart={(e) => {
             if (e.touches[0]) handleSwipeStart(e.touches[0].clientY);
@@ -77,7 +82,7 @@ export function CitationInspector({
         />
       ) : null}
       <div
-        className="kairo-inspector-header"
+        className="aurx-inspector-header"
         onTouchStart={(e) => {
           if (e.touches[0]) handleSwipeStart(e.touches[0].clientY);
         }}
@@ -90,29 +95,98 @@ export function CitationInspector({
         </strong>
         <button
           type="button"
-          className="kairo-btn kairo-btn--ghost kairo-touch-target"
+          className="aurx-btn aurx-btn--ghost aurx-touch-target"
           onClick={onClose}
           aria-label="Close citation inspector"
         >
           ✕
         </button>
       </div>
-      <div ref={bodyRef} className="kairo-inspector-body">
+      <div ref={bodyRef} className="aurx-inspector-body">
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <span className="kairo-badge">
+          <span className="aurx-badge">
             Confidence: {Math.round(citation.score * 100)}%
           </span>
+          {citation.epistemicTier ? (
+            <span
+              className={`aurx-badge aurx-badge--${citation.epistemicTier}`}
+              data-testid="aurx-citation-epistemic"
+            >
+              {formatEpistemicTierLabel(citation.epistemicTier)}
+            </span>
+          ) : null}
           {citation.location ? (
-            <span className="kairo-badge">{citation.location}</span>
+            <span className="aurx-badge">{citation.location}</span>
           ) : null}
         </div>
+        {(citation.repoFullName ||
+          citation.branch ||
+          citation.filePath ||
+          citation.commitSha ||
+          citation.symbolName ||
+          citation.sourceProvider ||
+          isSafeExternalUrl(citation.externalUrl)) ? (
+          <div
+            className="aurx-citation-provenance"
+            data-testid="aurx-citation-provenance"
+          >
+            {citation.repoFullName ? (
+              <div className="aurx-citation-meta-row">
+                <span className="aurx-citation-meta-label">Repository</span>
+                <code className="aurx-citation-meta-value">
+                  {citation.repoFullName}
+                  {citation.branch ? ` @ ${citation.branch}` : ''}
+                </code>
+              </div>
+            ) : null}
+            {citation.filePath ? (
+              <div className="aurx-citation-meta-row">
+                <span className="aurx-citation-meta-label">File</span>
+                <code className="aurx-citation-meta-value">
+                  {formatCitationLocation(citation)}
+                </code>
+              </div>
+            ) : null}
+            {citation.symbolName ? (
+              <div className="aurx-citation-meta-row">
+                <span className="aurx-citation-meta-label">Symbol</span>
+                <code className="aurx-citation-meta-value">{citation.symbolName}</code>
+              </div>
+            ) : null}
+            {citation.commitSha ? (
+              <div className="aurx-citation-meta-row">
+                <span className="aurx-citation-meta-label">Commit</span>
+                <code className="aurx-citation-meta-value" title={citation.commitSha}>
+                  {citation.commitSha.slice(0, 7)}
+                </code>
+              </div>
+            ) : null}
+            {citation.sourceProvider ? (
+              <div className="aurx-citation-meta-row">
+                <span className="aurx-citation-meta-label">Provider</span>
+                <span className="aurx-citation-meta-value">{citation.sourceProvider}</span>
+              </div>
+            ) : null}
+            {isSafeExternalUrl(citation.externalUrl) ? (
+              <a
+                href={isSafeExternalUrl(citation.externalUrl) ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="aurx-citation-link"
+                data-testid="aurx-citation-external-link"
+              >
+                Open in source ↗
+              </a>
+            ) : null}
+          </div>
+        ) : null}
         <div
-          className="kairo-markdown"
+          className="aurx-markdown"
           style={{
             padding: '12px',
-            borderRadius: 'var(--kairo-radius-sm)',
-            background: 'var(--kairo-bg)',
-            border: '1px solid var(--kairo-border-subtle)',
+            borderRadius: 'var(--aurx-radius-sm)',
+            background: 'var(--aurx-bg)',
+            border: '1px solid var(--aurx-border-subtle)',
           }}
           dangerouslySetInnerHTML={{ __html: safeExcerpt }}
         />
@@ -123,8 +197,8 @@ export function CitationInspector({
   if (isModalOverlay) {
     return (
       <div
-        className="kairo-drawer-backdrop"
-        data-testid="kairo-citation-backdrop"
+        className="aurx-drawer-backdrop"
+        data-testid="aurx-citation-backdrop"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}

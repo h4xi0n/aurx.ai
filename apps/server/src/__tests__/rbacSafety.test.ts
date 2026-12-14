@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { EmbeddingAdapter, LLMProviderAdapter } from '@kairo/core/adapters';
-import { MockEmbeddingAdapter, MockLLMProvider } from '@kairo/core/rag';
+import type { EmbeddingAdapter, LLMProviderAdapter } from '@aurx/core/adapters';
+import { MockEmbeddingAdapter, MockLLMProvider } from '@aurx/core/rag';
 import { createApp } from '../app.js';
-import { seedDefaultKairoDocs } from '../seed/kairoDocs.js';
+import { seedDefaultAurxDocs } from '../seed/aurxDocs.js';
 
 interface ParsedSSEFrame {
   event: string;
@@ -51,12 +51,12 @@ describe('RBAC & Healthcare Safety Gates', () => {
   it('enforces RBAC on GET, POST, and DELETE /api/v1/documents and never trusts unverified tokens', async () => {
     const { app, vectorStore, ingestionService } = createApp({
       env: {
-        KAIRO_STAFF_TOKEN: STAFF_TOKEN,
-        KAIRO_ADMIN_TOKEN: ADMIN_TOKEN,
+        AURX_STAFF_TOKEN: STAFF_TOKEN,
+        AURX_ADMIN_TOKEN: ADMIN_TOKEN,
         mockChunkDelayMs: 0,
       },
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     // 1. Unauthenticated (patient) only sees public docs, not internal-staff-escalation
     const patientListRes = await app.request('/api/v1/documents');
@@ -75,9 +75,9 @@ describe('RBAC & Healthcare Safety Gates', () => {
     const bogusDocs = (await bogusListRes.json()) as { documents: Array<{ id: string }> };
     expect(bogusDocs.documents.map((d) => d.id)).not.toContain('internal-staff-escalation');
 
-    // 3. Staff sees public + internal docs via X-Kairo-Auth-Token
+    // 3. Staff sees public + internal docs via X-Aurx-Auth-Token
     const staffListRes = await app.request('/api/v1/documents', {
-      headers: { 'X-Kairo-Auth-Token': STAFF_TOKEN },
+      headers: { 'X-Aurx-Auth-Token': STAFF_TOKEN },
     });
     expect(staffListRes.status).toBe(200);
     const staffDocs = (await staffListRes.json()) as { documents: Array<{ id: string }> };
@@ -96,7 +96,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     expect(patientUploadRes.status).toBe(403);
     expect(((await patientUploadRes.json()) as { code: string }).code).toBe('FORBIDDEN');
 
-    const patientDeleteRes = await app.request('/api/v1/documents/kairo-overview', {
+    const patientDeleteRes = await app.request('/api/v1/documents/aurx-overview', {
       method: 'DELETE',
     });
     expect(patientDeleteRes.status).toBe(403);
@@ -167,7 +167,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     const { app, vectorStore, ingestionService } = createApp({
       env: { mockChunkDelayMs: 0 },
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const internalUpload = await app.request('/api/v1/documents', {
       method: 'POST',
@@ -195,7 +195,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
 
     const { app, vectorStore, ingestionService } = createApp({
       env: {
-        KAIRO_STAFF_TOKEN: STAFF_TOKEN,
+        AURX_STAFF_TOKEN: STAFF_TOKEN,
         mockChunkDelayMs: 0,
       },
       providerResolver: () => ({
@@ -204,7 +204,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
         embedding: new MockEmbeddingAdapter(),
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     // Patient tries to query internal RRT protocol while claiming audience: 'admin'
     const patientRes = await app.request('/api/v1/chat/stream', {
@@ -259,14 +259,14 @@ describe('RBAC & Healthcare Safety Gates', () => {
     };
 
     const { app, vectorStore, ingestionService } = createApp({
-      env: { mockChunkDelayMs: 0 },
+      env: { AURX_DOMAIN_PRESET: 'healthcare', mockChunkDelayMs: 0 },
       providerResolver: () => ({
         provider: 'mock',
         llm: llmSpy,
         embedding: { embed: embedSpy },
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const res = await app.request('/api/v1/chat/stream', {
       method: 'POST',
@@ -274,7 +274,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
       body: JSON.stringify({
         sessionId: 'sess-phi',
         message:
-          'My SSN is 123-45-6789, MRN-998877, email jane@example.com, phone 555-123-4567, DOB: 01/15/1980. How does Kairo score hybrid retrieval?',
+          'My SSN is 123-45-6789, MRN-998877, email jane@example.com, phone 555-123-4567, DOB: 01/15/1980. How does Aurx score hybrid retrieval?',
         history: [
           {
             role: 'user',
@@ -311,19 +311,19 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
 
     const { app, vectorStore, ingestionService } = createApp({
-      env: { mockChunkDelayMs: 0 },
+      env: { AURX_DOMAIN_PRESET: 'healthcare', mockChunkDelayMs: 0 },
       providerResolver: () => ({
         provider: 'mock',
         llm: { streamChat: streamChatSpy },
         embedding: new MockEmbeddingAdapter(),
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     // Swap in embedSpy via a fresh app that shares the seeded vectorStore
     const { app: gatedApp } = createApp({
       vectorStore,
-      env: { mockChunkDelayMs: 0 },
+      env: { AURX_DOMAIN_PRESET: 'healthcare', mockChunkDelayMs: 0 },
       providerResolver: () => ({
         provider: 'mock',
         llm: { streamChat: streamChatSpy },
@@ -384,21 +384,21 @@ describe('RBAC & Healthcare Safety Gates', () => {
     };
 
     const { app, vectorStore, ingestionService } = createApp({
-      env: { mockChunkDelayMs: 0 },
+      env: { AURX_DOMAIN_PRESET: 'healthcare', mockChunkDelayMs: 0 },
       providerResolver: () => ({
         provider: 'mock',
         llm: leakyLlm,
         embedding: new MockEmbeddingAdapter(),
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const res = await app.request('/api/v1/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sessionId: 'sess-leak-scan',
-        message: 'How does Kairo score hybrid retrieval?',
+        message: 'How does Aurx score hybrid retrieval?',
       }),
     });
 

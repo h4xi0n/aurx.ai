@@ -1,7 +1,7 @@
 import type { ChatSession } from '../schema/entities.js';
 
-export const KAIRO_DB_NAME = 'kairo-db';
-export const KAIRO_DB_VERSION = 1;
+export const AURX_DB_NAME = 'aurx-db';
+export const AURX_DB_VERSION = 1;
 export const SESSIONS_STORE_NAME = 'sessions';
 export const PENDING_QUEUE_STORE_NAME = 'pendingQueue';
 
@@ -98,7 +98,7 @@ export class IndexedDBKeyValueBackend<T extends { id: string }>
   private openDb(): Promise<IDBDatabase> {
     if (this.dbPromise) return this.dbPromise;
     this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = this.idbFactory.open(KAIRO_DB_NAME, KAIRO_DB_VERSION);
+      const request = this.idbFactory.open(AURX_DB_NAME, AURX_DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(SESSIONS_STORE_NAME)) {
@@ -202,7 +202,7 @@ export function resolveStorageBackend<T extends { id: string }>(
 }
 
 /**
- * Persistent chat session store backed by IndexedDB (`kairo-db`), with automatic
+ * Persistent chat session store backed by IndexedDB (`aurx-db`), with automatic
  * fallback to `localStorage` and in-memory storage for SSR/private mode/tests.
  */
 export class SessionStore {
@@ -219,7 +219,7 @@ export class SessionStore {
       this.options = backendOrOptions;
       this.backend = resolveStorageBackend<ChatSession>(
         SESSIONS_STORE_NAME,
-        'kairo:sessions',
+        'aurx:sessions',
         backendOrOptions
       );
     }
@@ -238,7 +238,7 @@ export class SessionStore {
       if (this.backend.kind === 'indexeddb') {
         const lsBackend = resolveStorageBackend<ChatSession>(
           SESSIONS_STORE_NAME,
-          'kairo:sessions',
+          'aurx:sessions',
           { indexedDB: null, localStorage: this.options?.localStorage }
         );
         this.backend = lsBackend;

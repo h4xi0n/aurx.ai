@@ -5,9 +5,9 @@ import {
   type ChatMessage,
   type ChatSession,
   type PendingPrompt,
-} from '@kairo/core';
+} from '@aurx/core';
 
-export function createId(prefix = 'kairo'): string {
+export function createId(prefix = 'aurx'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `${prefix}_${crypto.randomUUID()}`;
   }
@@ -25,12 +25,12 @@ function createEmptySession(title = 'New conversation'): ChatSession {
   };
 }
 
-export interface UseKairoSessionOptions {
+export interface UseAurxSessionOptions {
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
 }
 
-export interface UseKairoSessionResult {
+export interface UseAurxSessionResult {
   sessions: ChatSession[];
   activeSession: ChatSession;
   activeSessionId: string;
@@ -49,12 +49,12 @@ export interface UseKairoSessionResult {
 }
 
 /**
- * Manages chat sessions and offline pending prompts backed by `@kairo/core`
+ * Manages chat sessions and offline pending prompts backed by `@aurx/core`
  * `SessionStore` and `PendingQueue`.
  */
-export function useKairoSession(
-  options?: UseKairoSessionOptions
-): UseKairoSessionResult {
+export function useAurxSession(
+  options?: UseAurxSessionOptions
+): UseAurxSessionResult {
   const store = useMemo(
     () => options?.sessionStore ?? new SessionStore(),
     [options?.sessionStore]

@@ -42,7 +42,7 @@ RUN mkdir -p /data && chown -R appuser:appgroup /data
 
 ENV NODE_ENV=production \
     PORT=8787 \
-    KAIRO_STORE_PATH=/data/kairo-store.json
+    AURX_STORE_PATH=/data/aurx-store.json
 
 VOLUME ["/data"]
 EXPOSE 8787

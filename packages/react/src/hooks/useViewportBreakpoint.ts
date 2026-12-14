@@ -2,12 +2,14 @@ import { useEffect, useState, type RefObject } from 'react';
 
 export type ViewportBreakpoint = 'mobile' | 'tablet' | 'desktop';
 
+/** Resolved container/viewport dimensions and responsive breakpoint flags. */
 export interface ViewportState {
   width: number;
   breakpoint: ViewportBreakpoint;
   isMobile: boolean;
   isTablet: boolean;
   isDesktop: boolean;
+  /** Collapses `tablet` and `desktop` into `'desktop'` for telemetry payloads. */
   telemetryViewport: 'desktop' | 'mobile';
 }
 
@@ -32,11 +34,16 @@ function buildState(width: number): ViewportState {
 /**
  * Tracks viewport or container width and classifies it into
  * compact (`mobile` < 768px), medium (`tablet` 768-1023px), or expanded (`desktop` >= 1024px).
+ * When `options.forceCompact` is true, deterministically resolves to compact (`370px`, `mobile`).
  */
 export function useViewportBreakpoint(
-  containerRef?: RefObject<HTMLElement | null>
+  containerRef?: RefObject<HTMLElement | null>,
+  options?: { forceCompact?: boolean }
 ): ViewportState {
+  const forceCompact = Boolean(options?.forceCompact);
+
   const getInitialWidth = () => {
+    if (forceCompact) return 370;
     if (typeof window === 'undefined') return 1280;
     return window.innerWidth || 1280;
   };
@@ -44,6 +51,10 @@ export function useViewportBreakpoint(
   const [state, setState] = useState<ViewportState>(() => buildState(getInitialWidth()));
 
   useEffect(() => {
+    if (forceCompact) {
+      setState(buildState(370));
+      return;
+    }
     if (typeof window === 'undefined') return;
 
     const updateFromWindow = () => {
@@ -71,7 +82,7 @@ export function useViewportBreakpoint(
       window.removeEventListener('resize', updateFromWindow);
       observer?.disconnect();
     };
-  }, [containerRef]);
+  }, [containerRef, forceCompact]);
 
-  return state;
+  return forceCompact ? buildState(370) : state;
 }

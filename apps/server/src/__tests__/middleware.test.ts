@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LLMProviderAdapter } from '@kairo/core/adapters';
-import { MockEmbeddingAdapter } from '@kairo/core/rag';
+import type { LLMProviderAdapter } from '@aurx/core/adapters';
+import { MockEmbeddingAdapter } from '@aurx/core/rag';
 import { createApp } from '../app.js';
-import { seedDefaultKairoDocs } from '../seed/kairoDocs.js';
+import { seedDefaultAurxDocs } from '../seed/aurxDocs.js';
 
 describe('Middleware: rateLimit & timeout (#11)', () => {
   afterEach(() => {
@@ -17,7 +17,7 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
       env: { mockChunkDelayMs: 0 },
       rateLimit: { windowMs: 10_000, maxRequests: 2 },
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const makeReq = () =>
       app.request('/api/v1/chat/stream', {
@@ -28,7 +28,7 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
         },
         body: JSON.stringify({
           sessionId: 'sess-rl',
-          message: 'Kairo overview',
+          message: 'Aurx overview',
         }),
       });
 
@@ -79,14 +79,14 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
         embedding: new MockEmbeddingAdapter(),
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const res = await app.request('/api/v1/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sessionId: 'sess-timeout',
-        message: 'How does Kairo score hybrid retrieval?',
+        message: 'How does Aurx score hybrid retrieval?',
       }),
     });
 
@@ -101,7 +101,7 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
     expect(rawSse).toContain('"finishReason":"aborted"');
   });
 
-  it('defaults CORS to * and restricts origins when KAIRO_CORS_ORIGINS is set', async () => {
+  it('defaults CORS to * and restricts origins when AURX_CORS_ORIGINS is set', async () => {
     const defaultApp = createApp().app;
     const defaultRes = await defaultApp.request('/api/v1/health', {
       headers: { Origin: 'https://any-origin.example.com' },
@@ -110,14 +110,14 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
     expect(defaultRes.headers.get('access-control-allow-origin')).toBe('*');
 
     const restrictedApp = createApp({
-      env: { KAIRO_CORS_ORIGINS: 'https://kairo.example.com, https://app.kairo.local' },
+      env: { AURX_CORS_ORIGINS: 'https://aurx.example.com, https://app.aurx.local' },
     }).app;
 
     const allowedRes = await restrictedApp.request('/api/v1/health', {
-      headers: { Origin: 'https://app.kairo.local' },
+      headers: { Origin: 'https://app.aurx.local' },
     });
     expect(allowedRes.status).toBe(200);
-    expect(allowedRes.headers.get('access-control-allow-origin')).toBe('https://app.kairo.local');
+    expect(allowedRes.headers.get('access-control-allow-origin')).toBe('https://app.aurx.local');
 
     const deniedRes = await restrictedApp.request('/api/v1/health', {
       headers: { Origin: 'https://evil.example.com' },

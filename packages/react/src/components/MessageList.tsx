@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { ChatMessage, Citation } from '@kairo/core';
+import type { ChatMessage, Citation } from '@aurx/core';
 import { MessageBubble } from './MessageBubble.js';
 
 export interface MessageListProps {
@@ -56,7 +56,7 @@ export function MessageList({
 
   useEffect(() => {
     // Skip initial empty mount and scroll only the internal message container
-    // so <KairoChat /> never scrolls ancestor/document containers.
+    // so <AurxChat /> never scrolls ancestor/document containers.
     if (messages.length === 0 || !isNearBottomRef.current) return;
     const container = scrollContainerRef.current;
     if (!container) return;
@@ -82,29 +82,29 @@ export function MessageList({
     <div
       ref={scrollContainerRef}
       onScroll={handleScroll}
-      className="kairo-messages"
+      className="aurx-messages"
       role="log"
       aria-label="Conversation"
       tabIndex={0}
-      data-testid="kairo-message-list"
+      data-testid="aurx-message-list"
     >
       {isStreaming ? (
-        <div className="kairo-sr-only" role="status" aria-live="polite">
+        <div className="aurx-sr-only" role="status" aria-live="polite">
           Assistant is responding
         </div>
       ) : null}
-      <div className="kairo-messages-inner">
+      <div className="aurx-messages-inner">
         {messages.length === 0 ? (
           welcomeMessage || (starterPrompts && starterPrompts.length > 0) ? (
-            <div className="kairo-welcome">
+            <div className="aurx-welcome">
               {welcomeMessage ? <p style={{ margin: 0 }}>{welcomeMessage}</p> : null}
               {starterPrompts && starterPrompts.length > 0 ? (
-                <div className="kairo-starter-prompts">
+                <div className="aurx-starter-prompts">
                   {starterPrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
-                      className="kairo-btn kairo-touch-target"
+                      className="aurx-btn aurx-touch-target"
                       onClick={() => onSelectStarterPrompt(prompt)}
                     >
                       {prompt}
@@ -114,7 +114,7 @@ export function MessageList({
               ) : null}
             </div>
           ) : (
-            <div className="kairo-welcome">
+            <div className="aurx-welcome">
               <p style={{ margin: 0 }}>Ask a question below to start the conversation.</p>
             </div>
           )

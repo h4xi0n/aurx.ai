@@ -42,14 +42,24 @@ export function mapCitations(
       if (!seen.has(index)) {
         seen.add(index);
         const chunk = retrievedChunks[index - 1];
-        citations.push({
+        const citation: Citation = {
           index,
           documentId: chunk.documentId,
           title: chunk.title,
           score: Math.min(1, Math.max(0, chunk.score)),
           excerpt: truncateExcerpt(chunk.content),
           location: chunk.location,
-        });
+        };
+        if (chunk.sourceProvider) citation.sourceProvider = chunk.sourceProvider;
+        if (chunk.repoFullName) citation.repoFullName = chunk.repoFullName;
+        if (chunk.branch) citation.branch = chunk.branch;
+        if (chunk.externalPath) citation.filePath = chunk.externalPath;
+        if (chunk.startLine !== undefined) citation.startLine = chunk.startLine;
+        if (chunk.endLine !== undefined) citation.endLine = chunk.endLine;
+        if (chunk.commitSha) citation.commitSha = chunk.commitSha;
+        if (chunk.externalUrl) citation.externalUrl = chunk.externalUrl;
+        if (chunk.symbolName) citation.symbolName = chunk.symbolName;
+        citations.push(citation);
       }
 
       return full;

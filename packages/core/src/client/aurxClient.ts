@@ -8,31 +8,37 @@ import {
 } from '../schema/api.js';
 import { parseSSEStream } from './sseParser.js';
 
-export interface KairoApiClientOptions {
+/** Configuration options for {@link AurxApiClient}. */
+export interface AurxApiClientOptions {
   apiBaseUrl?: string;
   timeoutMs?: number;
   authToken?: string;
   fetchImpl?: typeof fetch;
 }
 
-export class KairoApiError extends Error {
+/** Error thrown when an AURX.AI API request or SSE stream fails. */
+export class AurxApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
     message: string
   ) {
     super(message);
-    this.name = 'KairoApiError';
+    this.name = 'AurxApiError';
   }
 }
 
-export class KairoApiClient {
+/**
+ * Browser- and Node-compatible HTTP and SSE client for the AURX.AI `/api/v1` API.
+ * Attaches `X-Aurx-Auth-Token` when configured and links external `AbortSignal`s with request timeouts.
+ */
+export class AurxApiClient {
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
   private readonly authToken?: string;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(options?: KairoApiClientOptions) {
+  constructor(options?: AurxApiClientOptions) {
     const rawBase = options?.apiBaseUrl ?? '/api/v1';
     this.baseUrl = rawBase.replace(/\/+$/, '');
     this.timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -44,7 +50,7 @@ export class KairoApiClient {
     if (!this.authToken) return headers;
     return {
       ...headers,
-      'X-Kairo-Auth-Token': this.authToken,
+      'X-Aurx-Auth-Token': this.authToken,
     };
   }
 
@@ -80,19 +86,20 @@ export class KairoApiClient {
     return { signal: controller.signal, cleanup };
   }
 
-  private async readError(res: Response): Promise<KairoApiError> {
+  private async readError(res: Response): Promise<AurxApiError> {
     try {
       const json = (await res.json()) as { code?: string; message?: string };
-      return new KairoApiError(
+      return new AurxApiError(
         res.status,
         json.code ?? `HTTP_${res.status}`,
         json.message ?? res.statusText
       );
     } catch {
-      return new KairoApiError(res.status, `HTTP_${res.status}`, res.statusText);
+      return new AurxApiError(res.status, `HTTP_${res.status}`, res.statusText);
     }
   }
 
+  /** Checks backend health and active provider status (`GET /health`). */
   async health(signal?: AbortSignal): Promise<HealthResponse> {
     const linked = this.createLinkedAbort(signal);
     try {
@@ -108,6 +115,7 @@ export class KairoApiClient {
     }
   }
 
+  /** Lists indexed documents visible to the current auth context (`GET /documents`). */
   async listDocuments(signal?: AbortSignal): Promise<DocumentsListResponse> {
     const linked = this.createLinkedAbort(signal);
     try {
@@ -123,6 +131,7 @@ export class KairoApiClient {
     }
   }
 
+  /** Uploads a browser `File` (multipart) or inline `{ filename, content }` payload to `/documents`. */
   async uploadDocument(
     input: File | { filename: string; content: string },
     signal?: AbortSignal
@@ -154,6 +163,7 @@ export class KairoApiClient {
     }
   }
 
+  /** Deletes an indexed document by ID (`DELETE /documents/:id`). */
   async deleteDocument(id: string, signal?: AbortSignal): Promise<{ deleted: boolean }> {
     const linked = this.createLinkedAbort(signal);
     try {
@@ -172,6 +182,7 @@ export class KairoApiClient {
     }
   }
 
+  /** Streams typed RAG chat SSE events (`POST /chat/stream`), enforcing timeout and caller abort signals. */
   async streamChat(
     request: ChatStreamRequest,
     options: {
@@ -197,7 +208,7 @@ export class KairoApiClient {
       }
 
       if (!res.body) {
-        throw new KairoApiError(500, 'EMPTY_STREAM', 'Response stream body is missing.');
+        throw new AurxApiError(500, 'EMPTY_STREAM', 'Response stream body is missing.');
       }
 
       for await (const event of parseSSEStream(res.body)) {

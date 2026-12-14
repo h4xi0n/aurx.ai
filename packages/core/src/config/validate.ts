@@ -3,7 +3,7 @@ import {
   DEFAULT_TIMEOUT_MS,
   DEFAULT_TOP_K,
 } from '../schema/api.js';
-import { KairoConfigSchema, type KairoConfig } from '../schema/config.js';
+import { AurxConfigSchema, type AurxConfig } from '../schema/config.js';
 import { redactSecrets } from '../security/redact.js';
 
 export interface ConfigValidationIssue {
@@ -11,15 +11,15 @@ export interface ConfigValidationIssue {
   message: string;
 }
 
-export type ValidateKairoConfigResult =
-  | { ok: true; config: KairoConfig }
+export type ValidateAurxConfigResult =
+  | { ok: true; config: AurxConfig }
   | { ok: false; issues: ConfigValidationIssue[] };
 
 /**
  * Validates raw SDK configuration without throwing into the host application.
  * Redacts any secret-like strings from validation error messages.
  */
-export function validateKairoConfig(raw: unknown): ValidateKairoConfigResult {
+export function validateAurxConfig(raw: unknown): ValidateAurxConfigResult {
   try {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
       return {
@@ -27,13 +27,13 @@ export function validateKairoConfig(raw: unknown): ValidateKairoConfigResult {
         issues: [
           {
             path: '',
-            message: 'Kairo configuration must be a non-null object.',
+            message: 'AURX.AI configuration must be a non-null object.',
           },
         ],
       };
     }
 
-    const parsed = KairoConfigSchema.safeParse(raw);
+    const parsed = AurxConfigSchema.safeParse(raw);
     if (!parsed.success) {
       const issues: ConfigValidationIssue[] = parsed.error.issues.map((issue) => ({
         path: issue.path.join('.'),
@@ -42,7 +42,7 @@ export function validateKairoConfig(raw: unknown): ValidateKairoConfigResult {
       return { ok: false, issues };
     }
 
-    const normalized: KairoConfig = {
+    const normalized: AurxConfig = {
       ...parsed.data,
       apiBaseUrl: parsed.data.apiBaseUrl ?? '/api/v1',
       minConfidence: parsed.data.minConfidence ?? DEFAULT_MIN_CONFIDENCE,

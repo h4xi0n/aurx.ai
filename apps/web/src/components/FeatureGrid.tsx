@@ -1,82 +1,85 @@
-export interface FeatureItem {
+interface FeatureItem {
   id: string;
   tag: string;
   title: string;
   description: string;
 }
 
-export const KAIRO_FEATURES: FeatureItem[] = [
+const AURX_FEATURES: FeatureItem[] = [
   {
-    id: 'hybrid-rag',
-    tag: 'Zero-Hallucination Gate',
-    title: 'Hybrid RAG + Zero-Hallucination Gate',
+    id: 'hybrid-rag-gate',
+    tag: 'Engineering RAG & Epistemic Honesty',
+    title: 'AST + Identifier Hybrid Retrieval',
     description:
-      'Combines 256-dim cosine similarity with BM25 lexical RRF fusion. Low-confidence queries short-circuit via retrieval_empty instead of fabricating answers.',
+      'Combines vector similarity, FTS5 BM25, and exact camelCase/snake_case/route tokenization with 4-tier epistemic framing (Verified, Evidence-backed, Inference, Undocumented).',
   },
   {
     id: 'rbac-security',
-    tag: 'Security First',
-    title: 'Pre-Retrieval RBAC/ACL Security',
+    tag: 'Connectors & Multi-Tenant RBAC',
+    title: 'GitHub, Google Drive & AES-256-GCM Vault',
     description:
-      'Enforces tenant and role ACL filters before chunks enter context, isolates untrusted text in escaped XML tags, and keeps all provider keys strictly server-side.',
-  },
-  {
-    id: 'adaptive-ui',
-    tag: 'Desktop + Mobile',
-    title: 'Adaptive Desktop & Mobile UI',
-    description:
-      'Renders a 3-pane desktop workspace (>= 1024px) with keyboard shortcuts and automatically adapts on mobile (< 768px) to a slide-over drawer and bottom-sheet inspector.',
-  },
-  {
-    id: 'streaming-citations',
-    tag: '60 fps UX',
-    title: '60 fps Streaming & Inline Citations',
-    description:
-      'Batches SSE token deltas with requestAnimationFrame into an aria-live="polite" region, paired with collapsible agent steps and clickable [1]..[k] source chips.',
+      'Incremental Load/Poll/Slim-prune sync across repos and Drive folders, pre-retrieval org/project SQL filtering, and <untrusted_external_content> prompt isolation.',
   },
   {
     id: 'universal-sdk',
-    tag: 'Drop-in SDK',
-    title: 'Universal Drop-in SDK (@kairo/react + <kairo-chat>)',
+    tag: 'Workspace + Embeddable SDK',
+    title: 'Engineering Workspace & <aurx-chat>',
     description:
-      'Ship declaratively with <KairoChat /> in React 18/19 or mount the framework-agnostic <kairo-chat> Shadow DOM custom element in any web stack.',
+      'Full 7-view Engineering Intelligence Workspace plus adaptive @aurx/react and Shadow DOM @aurx/embed SDKs with clickable file:line citations.',
   },
-  {
-    id: 'offline-pwa',
-    tag: 'Resilient Continuity',
-    title: 'Offline Queue & PWA Continuity',
-    description:
-      'Persists conversation history and citations in IndexedDB with automatic localStorage fallback, queuing offline prompts for one-tap retry upon reconnect.',
-  },
+];
+
+const CAPABILITIES_AG = [
+  { code: 'A', name: 'Codebase Understanding', detail: 'Explain modules, symbols, and call paths with exact file:line citations.' },
+  { code: 'B', name: 'Decision Discovery', detail: 'Trace ADRs and RFCs — explicitly marks Undocumented when no ADR exists.' },
+  { code: 'C', name: 'API Intelligence', detail: 'Map routes, Zod/OpenAPI contracts, and auth middleware.' },
+  { code: 'D', name: 'Bug Investigation', detail: 'Correlate error codes, stack symbols, and recent commits.' },
+  { code: 'E', name: 'Impact Analysis', detail: 'Traverse imports, dependents, and doc edges before merging.' },
+  { code: 'F', name: 'Developer Onboarding', detail: 'Progressive architecture walkthroughs grounded in live repos.' },
+  { code: 'G', name: 'Doc Assistant', detail: 'Drafts accurate specs and runbooks from exports and routes.' },
 ];
 
 export function FeatureGrid() {
   return (
-    <section id="features" className="landing-section">
+    <section id="capabilities" className="landing-section">
       <div className="landing-container">
         <div className="landing-section-header">
-          <span className="landing-eyebrow">Why Kairo</span>
+          <span className="landing-eyebrow">Capabilities</span>
           <h2 className="landing-section-title">
-            Built for trustworthy answers, not fragile prototypes
+            Everything required for trustworthy enterprise AI chat
           </h2>
           <p className="landing-section-desc">
-            Every layer from document chunking to Shadow DOM rendering shares one
-            strictly typed contract in <code>@kairo/core</code>.
+            Designed to keep provider keys on the server, prevent prompt
+            injection, and adapt effortlessly across Desktop, Tablet, and Mobile.
           </p>
         </div>
 
         <div className="feature-grid" data-testid="feature-grid">
-          {KAIRO_FEATURES.map((feature) => (
-            <article
-              key={feature.id}
-              className="feature-card"
-              data-testid={`feature-card-${feature.id}`}
-            >
-              <span className="feature-card-tag">{feature.tag}</span>
-              <h3 className="feature-card-title">{feature.title}</h3>
-              <p className="feature-card-desc">{feature.description}</p>
+          {AURX_FEATURES.map((item) => (
+            <article key={item.id} className="feature-card">
+              <span className="feature-tag">{item.tag}</span>
+              <h3 className="feature-title">{item.title}</h3>
+              <p className="feature-desc">{item.description}</p>
             </article>
           ))}
+        </div>
+
+        <div className="capabilities-ag-strip" data-testid="capabilities-ag-section">
+          <div className="capabilities-ag-header">
+            <span className="landing-eyebrow">Capabilities A–G</span>
+            <h3 className="capabilities-ag-title">Seven specialized engineering workflows</h3>
+          </div>
+          <div className="capabilities-ag-grid">
+            {CAPABILITIES_AG.map((cap) => (
+              <div key={cap.code} className="capability-ag-item">
+                <span className="capability-ag-badge">{cap.code}</span>
+                <div>
+                  <strong>{cap.name}</strong>
+                  <p>{cap.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

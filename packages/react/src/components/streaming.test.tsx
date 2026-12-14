@@ -1,17 +1,17 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  KairoApiClient,
+  AurxApiClient,
   MemoryKeyValueBackend,
   PendingQueue,
   SessionStore,
   type SSEEvent,
-} from '@kairo/core';
-import { KairoChat } from './KairoChat.js';
+} from '@aurx/core';
+import { AurxChat } from './AurxChat.js';
 import { MessageList } from './MessageList.js';
 
-function createMockStreamClient(events: SSEEvent[]): KairoApiClient {
-  const client = new KairoApiClient({ fetchImpl: vi.fn() });
+function createMockStreamClient(events: SSEEvent[]): AurxApiClient {
+  const client = new AurxApiClient({ fetchImpl: vi.fn() });
   vi.spyOn(client, 'streamChat').mockImplementation(async (_req, options) => {
     for (const event of events) {
       if (options.signal?.aborted) break;
@@ -51,7 +51,7 @@ describe('#13 Streaming, Citations & Sanitization', () => {
         event: 'token',
         data: {
           delta:
-            'Kairo uses hybrid search [1]. <script>alert(1)</script><img src=x onerror=alert(1)>',
+            'Aurx uses hybrid search [1]. <script>alert(1)</script><img src=x onerror=alert(1)>',
         },
       },
       {
@@ -76,9 +76,9 @@ describe('#13 Streaming, Citations & Sanitization', () => {
     ]);
 
     render(
-      <KairoChat
+      <AurxChat
         config={{
-          agentName: 'Kairo Test',
+          agentName: 'Aurx Test',
           modelProvider: 'mock',
           theme: 'light',
           knowledgeSources: [],
@@ -95,9 +95,9 @@ describe('#13 Streaming, Citations & Sanitization', () => {
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: false });
 
     await waitFor(() => {
-      const markdownNode = document.querySelector('.kairo-markdown[data-status="complete"]');
+      const markdownNode = document.querySelector('.aurx-markdown[data-status="complete"]');
       expect(markdownNode).not.toBeNull();
-      expect(markdownNode?.textContent).toContain('Kairo uses hybrid search [1].');
+      expect(markdownNode?.textContent).toContain('Aurx uses hybrid search [1].');
       expect(markdownNode?.innerHTML).not.toContain('<script');
       expect(markdownNode?.innerHTML).not.toContain('onerror');
     });
@@ -106,20 +106,20 @@ describe('#13 Streaming, Citations & Sanitization', () => {
     const accordionToggle = screen.getByRole('button', { name: /Thought & Sources/i });
     expect(accordionToggle).toHaveAttribute('aria-expanded', 'false');
 
-    // Clicking [1] opens CitationInspector & emits kairo_citation_opened
+    // Clicking [1] opens CitationInspector & emits aurx_citation_opened
     const citationBtn = screen.getByRole('button', { name: /\[1\] RAG Architecture/i });
     await act(async () => {
       fireEvent.click(citationBtn);
     });
 
-    const inspector = screen.getByTestId('kairo-citation-inspector');
+    const inspector = screen.getByTestId('aurx-citation-inspector');
     expect(inspector).toBeInTheDocument();
     expect(inspector.textContent).toContain('Hybrid dense + BM25 retrieval');
     expect(inspector.innerHTML).not.toContain('<script');
 
     expect(onTelemetry).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: 'kairo_citation_opened',
+        type: 'aurx_citation_opened',
         citation_index: 1,
       })
     );
@@ -143,7 +143,7 @@ describe('#13 Streaming, Citations & Sanitization', () => {
       />
     );
 
-    const list = screen.getByTestId('kairo-message-list');
+    const list = screen.getByTestId('aurx-message-list');
     expect(list).toBeInTheDocument();
     expect(scrollIntoViewSpy).not.toHaveBeenCalled();
   });
@@ -172,7 +172,7 @@ describe('#13 Streaming, Citations & Sanitization', () => {
       />
     );
 
-    const list = screen.getByTestId('kairo-message-list');
+    const list = screen.getByTestId('aurx-message-list');
     const scrollToSpy = vi.fn();
     let currentScrollTop = 520;
     Object.defineProperty(list, 'scrollHeight', { configurable: true, get: () => 1000 });

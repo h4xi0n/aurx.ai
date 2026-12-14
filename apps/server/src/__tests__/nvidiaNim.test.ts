@@ -32,7 +32,7 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
   it('fails fast with 400 PROVIDER_NOT_CONFIGURED when NVIDIA_API_KEY is missing', async () => {
     const { app } = createApp({
       env: {
-        KAIRO_DEFAULT_PROVIDER: 'mock',
+        AURX_DEFAULT_PROVIDER: 'mock',
         NVIDIA_API_KEY: '',
         mockChunkDelayMs: 0,
       },
@@ -124,8 +124,8 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
 
     const resolver = createProviderResolver({
       NVIDIA_API_KEY: 'nvapi-test-key',
-      KAIRO_NIM_BASE_URL: 'https://custom-nim.example.com/v1/',
-      KAIRO_NIM_EMBED_MODEL: 'nvidia/custom-embed',
+      AURX_NIM_BASE_URL: 'https://custom-nim.example.com/v1/',
+      AURX_NIM_EMBED_MODEL: 'nvidia/custom-embed',
     });
     const resolved = resolver('nvidia-nim');
 

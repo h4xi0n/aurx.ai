@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { ChatUiState } from '../hooks/useKairoChat.js';
+import type { ChatUiState } from '../hooks/useAurxChat.js';
 
+/** Props for {@link ComposerBar}. */
 export interface ComposerBarProps {
   uiState: ChatUiState;
   sessionId?: string;
+  /** Pre-fills the draft textarea when provided or updated before user input/submission. */
+  initialPrompt?: string;
   onSend: (prompt: string) => void;
   onStop: () => void;
 }
 
-export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarProps) {
-  const [value, setValue] = useState('');
+export function ComposerBar({
+  uiState,
+  sessionId,
+  initialPrompt,
+  onSend,
+  onStop,
+}: ComposerBarProps) {
+  const [value, setValue] = useState(initialPrompt ?? '');
   const [streamingNotice, setStreamingNotice] = useState<string | null>(null);
   const draftsRef = useRef<Record<string, string>>({});
   const activeSessionRef = useRef<string | undefined>(sessionId);
+  const pendingInitialRef = useRef<string | undefined>(initialPrompt);
   const isStreaming = uiState === 'streaming';
 
   useEffect(() => {
@@ -21,15 +31,37 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
     }
   }, [isStreaming]);
 
+  // Hold unconsumed initialPrompt across initial session hydration until user edits or sends
+  useEffect(() => {
+    if (initialPrompt && initialPrompt !== pendingInitialRef.current) {
+      pendingInitialRef.current = initialPrompt;
+      setValue(initialPrompt);
+      if (sessionId) {
+        draftsRef.current[sessionId] = initialPrompt;
+      }
+    }
+  }, [initialPrompt, sessionId]);
+
   useEffect(() => {
     const prevSessionId = activeSessionRef.current;
     if (prevSessionId === sessionId) return;
     activeSessionRef.current = sessionId;
+    if (pendingInitialRef.current) {
+      const prompt = pendingInitialRef.current;
+      pendingInitialRef.current = undefined;
+      setValue(prompt);
+      if (sessionId) {
+        draftsRef.current[sessionId] = prompt;
+      }
+      setStreamingNotice(null);
+      return;
+    }
     setValue(sessionId ? draftsRef.current[sessionId] ?? '' : '');
     setStreamingNotice(null);
   }, [sessionId]);
 
   const handleChange = (nextValue: string) => {
+    pendingInitialRef.current = undefined;
     setValue(nextValue);
     if (sessionId) {
       draftsRef.current[sessionId] = nextValue;
@@ -43,6 +75,7 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
     }
     const trimmed = value.trim();
     if (!trimmed) return;
+    pendingInitialRef.current = undefined;
     setValue('');
     if (sessionId) {
       delete draftsRef.current[sessionId];
@@ -59,10 +92,10 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
   };
 
   return (
-    <div className="kairo-composer">
-      <div className="kairo-composer-inner">
+    <div className="aurx-composer">
+      <div className="aurx-composer-inner">
         <textarea
-          className="kairo-textarea"
+          className="aurx-textarea"
           value={value}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -73,7 +106,7 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
         {isStreaming ? (
           <button
             type="button"
-            className="kairo-btn kairo-touch-target"
+            className="aurx-btn aurx-touch-target"
             onClick={onStop}
             aria-label="Stop generating"
           >
@@ -82,7 +115,7 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
         ) : (
           <button
             type="button"
-            className="kairo-btn kairo-btn--primary kairo-touch-target"
+            className="aurx-btn aurx-btn--primary aurx-touch-target"
             onClick={handleSubmit}
             disabled={!value.trim()}
             aria-label="Send message"
@@ -92,7 +125,7 @@ export function ComposerBar({ uiState, sessionId, onSend, onStop }: ComposerBarP
         )}
       </div>
       {streamingNotice ? (
-        <div className="kairo-composer-status" role="status" aria-live="polite">
+        <div className="aurx-composer-status" role="status" aria-live="polite">
           {streamingNotice}
         </div>
       ) : null}

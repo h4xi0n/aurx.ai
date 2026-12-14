@@ -12,7 +12,7 @@ export function OfflineQueueBanner({
   if (!isOffline && pendingCount === 0) return null;
 
   return (
-    <div className="kairo-offline-banner" role="status" aria-live="polite">
+    <div className="aurx-offline-banner" role="status" aria-live="polite">
       <span>
         {isOffline
           ? `Offline — ${pendingCount} queued prompt${pendingCount === 1 ? '' : 's'} saved locally.`
@@ -21,7 +21,7 @@ export function OfflineQueueBanner({
       {pendingCount > 0 ? (
         <button
           type="button"
-          className="kairo-btn kairo-touch-target"
+          className="aurx-btn aurx-touch-target"
           onClick={onRetry}
           disabled={isOffline}
           aria-label="Retry queued prompts"

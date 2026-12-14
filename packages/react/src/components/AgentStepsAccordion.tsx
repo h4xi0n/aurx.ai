@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AgentStep, MessageStatus } from '@kairo/core';
+import type { AgentStep, MessageStatus } from '@aurx/core';
 
 export interface AgentStepsAccordionProps {
   steps: AgentStep[];
@@ -32,10 +32,10 @@ export function AgentStepsAccordion({
       : 'Thought & Sources';
 
   return (
-    <div className="kairo-steps">
+    <div className="aurx-steps">
       <button
         type="button"
-        className="kairo-btn kairo-steps-toggle kairo-touch-target"
+        className="aurx-btn aurx-steps-toggle aurx-touch-target"
         aria-expanded={isExpanded}
         onClick={() => setIsExpanded((prev) => !prev)}
       >
@@ -43,7 +43,7 @@ export function AgentStepsAccordion({
         <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span>
       </button>
       {isExpanded ? (
-        <ul className="kairo-steps-list">
+        <ul className="aurx-steps-list">
           {steps.map((step) => (
             <li key={step.id} data-step-status={step.status}>
               <strong>{step.label}</strong>

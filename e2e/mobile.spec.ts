@@ -1,25 +1,44 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Mobile E2E (390x844) & A11y', () => {
+test.describe('Mobile E2E (390x844 & 360x740) & A11y', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('single-column chat, slide-over history drawer, bottom-sheet citations, >=48x48px touch targets, and 1.25x zoom without horizontal scroll', async ({
+  test('clamped FloatingChatWidget, >=48px FAB, single-column chat, slide-over history drawer, bottom-sheet citations, and 1.25x zoom without horizontal scroll', async ({
     page,
   }) => {
     await page.goto('/');
 
-    const kairoRoot = page.getByTestId('kairo-chat-root');
-    await expect(kairoRoot).toHaveAttribute('data-viewport', 'mobile');
+    const fab = page.getByTestId('floating-chat-fab');
+    await expect(fab).toBeVisible();
+    const fabBox = await fab.boundingBox();
+    expect(fabBox).not.toBeNull();
+    if (fabBox) {
+      expect(fabBox.width).toBeGreaterThanOrEqual(48);
+      expect(fabBox.height).toBeGreaterThanOrEqual(48);
+    }
 
-    // Slide-over history drawer opens and Escape closes it
+    await fab.click();
+    const dialog = page.getByTestId('floating-chat-dialog');
+    await expect(dialog).toBeVisible();
+    const dialogBox = await dialog.boundingBox();
+    expect(dialogBox).not.toBeNull();
+    if (dialogBox) {
+      expect(dialogBox.width).toBeLessThanOrEqual(390 - 24 + 1);
+    }
+
+    const aurxRoot = page.getByTestId('aurx-chat-root');
+    await expect(aurxRoot).toHaveAttribute('data-viewport', 'mobile');
+
+    // Slide-over history drawer opens and Escape closes it without closing widget
     await page.getByRole('button', { name: 'Toggle chat history' }).click();
-    const drawer = page.getByRole('dialog');
+    const drawer = aurxRoot.getByRole('dialog');
     await expect(drawer).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
+    await expect(dialog).toBeVisible();
 
-    // Verify >= 48x48px touch targets on Kairo controls
-    const touchTargets = kairoRoot.locator('.kairo-touch-target');
+    // Verify >= 48x48px touch targets on AURX.AI controls
+    const touchTargets = aurxRoot.locator('.aurx-touch-target');
     const count = await touchTargets.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
@@ -39,16 +58,16 @@ test.describe('Mobile E2E (390x844) & A11y', () => {
     await page.getByRole('button', { name: 'Send message' }).click();
 
     const completedAssistant = page
-      .locator('.kairo-message--assistant[data-status="complete"]')
+      .locator('.aurx-message--assistant[data-status="complete"]')
       .last();
     await expect(completedAssistant).toBeVisible({ timeout: 15_000 });
 
     const firstCitation = completedAssistant
-      .locator('.kairo-citation-chip')
+      .locator('.aurx-citation-chip')
       .first();
     await firstCitation.click();
 
-    const inspector = page.getByTestId('kairo-citation-inspector');
+    const inspector = page.getByTestId('aurx-citation-inspector');
     await expect(inspector).toBeVisible();
     await expect(inspector).toHaveAttribute('data-presentation', 'bottom-sheet');
     await page.keyboard.press('Escape');

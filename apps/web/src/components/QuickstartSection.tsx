@@ -117,7 +117,7 @@ export function QuickstartSection({ onCtaClick }: QuickstartSectionProps) {
         <div className="landing-section-header">
           <span className="landing-eyebrow">Quickstart SDK</span>
           <h2 className="landing-section-title">
-            Drop Kairo into Desktop, Mobile, or any Web stack
+            Drop AURX.AI into Desktop, Mobile, or any Web stack
           </h2>
           <p className="landing-section-desc">
             Choose your target runtime. Your selected platform tab is saved
@@ -183,7 +183,12 @@ export function QuickstartSection({ onCtaClick }: QuickstartSectionProps) {
             <p className="landing-section-desc">{activeSnippet.notes}</p>
 
             <div className="quickstart-code-wrap">
-              <pre ref={codeRef} data-testid="quickstart-code-block">
+              <pre
+                ref={codeRef}
+                data-testid="quickstart-code-block"
+                tabIndex={0}
+                aria-label={`${activeSnippet.label} code snippet`}
+              >
                 <code>{activeSnippet.code}</code>
               </pre>
             </div>

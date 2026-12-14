@@ -1,37 +1,49 @@
-import type { ThemeMode } from '@kairo/core';
-
 export interface NavbarProps {
-  theme: Exclude<ThemeMode, 'system'>;
+  theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  onOpenChat: () => void;
+  onNavigate?: (path: string) => void;
 }
 
-export function Navbar({ theme, onToggleTheme }: NavbarProps) {
+export function Navbar({ theme, onToggleTheme, onOpenChat, onNavigate }: NavbarProps) {
   return (
     <header className="landing-nav">
       <div className="landing-container landing-nav-inner">
-        <a href="#top" className="landing-brand" aria-label="Kairo Home">
-          <img
-            src="/favicon.svg"
-            alt=""
-            width={28}
-            height={28}
-            aria-hidden="true"
-          />
-          <span>Kairo</span>
+        <a href="#top" className="landing-brand">
+          <span className="landing-brand-mark" aria-hidden="true">
+            A
+          </span>
+          <span>AURX.AI</span>
         </a>
 
         <nav className="landing-nav-links" aria-label="Primary navigation">
-          <a href="#features" className="landing-nav-link">
-            Features
+          <a href="#story" className="landing-nav-link">
+            Architecture
           </a>
-          <a href="#playground" className="landing-nav-link">
-            Live Playground
+          <a href="#process" className="landing-nav-link">
+            Pipeline
+          </a>
+          <a href="#capabilities" className="landing-nav-link">
+            Capabilities
+          </a>
+          <a href="#pricing" className="landing-nav-link">
+            Pricing
           </a>
           <a href="#quickstart" className="landing-nav-link">
             Quickstart
           </a>
-          <a href="#security" className="landing-nav-link">
-            Security
+          <a
+            href="/app"
+            className="landing-btn"
+            data-testid="navbar-open-workspace"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('/app');
+              }
+            }}
+          >
+            Workspace
           </a>
           <button
             type="button"
@@ -41,6 +53,14 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
             data-testid="landing-theme-toggle"
           >
             {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          </button>
+          <button
+            type="button"
+            className="landing-btn landing-btn--primary"
+            onClick={onOpenChat}
+            data-testid="navbar-open-chat"
+          >
+            Open Chat
           </button>
         </nav>
       </div>

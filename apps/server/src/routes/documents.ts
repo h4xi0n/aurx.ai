@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import type { VectorStoreAdapter } from '@kairo/core/adapters';
+import type { VectorStoreAdapter } from '@aurx/core/adapters';
 import {
   DocumentVisibilitySchema,
   resolveAllowedRoles,
   UserRoleSchema,
   type DocumentVisibility,
   type UserRole,
-} from '@kairo/core/schema';
+} from '@aurx/core/schema';
 import { getAuthContext, type AuthContext } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import type { IngestionService } from '../services/ingestionService.js';
@@ -43,7 +43,7 @@ function assertUploadAuthorized(
   effectiveRoles: UserRole[]
 ): void {
   const isPrivileged = auth.roles.includes('staff') || auth.roles.includes('admin');
-  if (auth.authConfigured && !isPrivileged) {
+  if (auth.authConfigured && (!auth.authenticated || !isPrivileged)) {
     throw new AppError(
       403,
       'FORBIDDEN',
@@ -139,7 +139,7 @@ export function createDocumentRoutes(options: {
   router.delete('/documents/:id', async (c) => {
     const auth = getAuthContext(c);
     const isPrivileged = auth.roles.includes('staff') || auth.roles.includes('admin');
-    if (auth.authConfigured && !isPrivileged) {
+    if (auth.authConfigured && (!auth.authenticated || !isPrivileged)) {
       throw new AppError(
         403,
         'FORBIDDEN',

@@ -1,8 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { RetrievedChunk, VectorStoreAdapter } from '@kairo/core/adapters';
-import { hybridRetrieve } from '@kairo/core/rag';
-import type { DocumentChunk, IngestedDocument, UserRole } from '@kairo/core/schema';
+import type { RetrievedChunk, VectorStoreAdapter } from '@aurx/core/adapters';
+import { hybridRetrieve } from '@aurx/core/rag';
+import type { DocumentChunk, IngestedDocument, UserRole } from '@aurx/core/schema';
 
 interface PersistedStorePayload {
   version: 1;

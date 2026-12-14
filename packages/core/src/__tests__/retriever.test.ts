@@ -8,7 +8,7 @@ describe('hybridRetrieve & MockEmbeddingAdapter (#3)', () => {
     const embedder = new MockEmbeddingAdapter();
     const docs = [
       'Webhooks retry up to 3 times with exponential backoff (1s, 4s, 16s) on HTTP 5xx.',
-      'Kairo Shadow DOM Custom Element mounts React inside an open ShadowRoot for CSS isolation.',
+      'AURX.AI Shadow DOM Custom Element mounts React inside an open ShadowRoot for CSS isolation.',
       'PostgreSQL vacuuming and pgvector HNSW index tuning for large enterprise clusters.',
     ];
 

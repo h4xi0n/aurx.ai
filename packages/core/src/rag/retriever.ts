@@ -1,4 +1,5 @@
 import type { RetrievedChunk } from '../adapters/types.js';
+import type { QueryIntent, RerankContext, RerankerAdapter } from '../adapters/reranker.js';
 import {
   resolveAllowedRoles,
   type DocumentChunk,
@@ -55,6 +56,65 @@ export function tokenizeForBm25(text: string): string[] {
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length > 1 && !STOPWORDS.has(t));
+}
+
+/**
+ * Extracts exact code identifiers, camelCase/snake_case symbols, dot-paths,
+ * HTTP routes (`/api/v1/...`), error codes (`RATE_LIMIT_EXCEEDED`), and
+ * commit SHAs without stripping punctuation that distinguishes code tokens.
+ */
+export function tokenizeIdentifiers(text: string): string[] {
+  if (!text) return [];
+  const tokens = new Set<string>();
+  const rawMatches =
+    text.match(/[A-Za-z0-9_./:-]+/g) ?? [];
+
+  for (const raw of rawMatches) {
+    const cleaned = raw.replace(/^[.:-]+|[.:/-]+$/g, '');
+    if (cleaned.length < 2) continue;
+
+    const lower = cleaned.toLowerCase();
+    // Preserve exact identifier, route, error code, dot-path, or SHA
+    if (
+      cleaned.includes('_') ||
+      cleaned.includes('/') ||
+      cleaned.includes('.') ||
+      /[a-z][A-Z]/.test(cleaned) ||
+      /^[A-Z0-9_]{3,}$/.test(cleaned) ||
+      /^[0-9a-f]{7,40}$/i.test(cleaned)
+    ) {
+      tokens.add(lower);
+    }
+
+    // Also split camelCase & snake_case sub-tokens for partial symbol matching
+    const subParts = cleaned
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .split(/[_\s./:-]+/)
+      .map((p) => p.toLowerCase())
+      .filter((p) => p.length > 1 && !STOPWORDS.has(p));
+    for (const part of subParts) {
+      tokens.add(part);
+    }
+  }
+
+  return Array.from(tokens);
+}
+
+export function computeIdentifierMatchScore(query: string, documentText: string, symbolName?: string): number {
+  const qIds = tokenizeIdentifiers(query);
+  if (qIds.length === 0) return 0;
+  const docIds = new Set(tokenizeIdentifiers(`${symbolName ?? ''} ${documentText}`));
+  if (docIds.size === 0) return 0;
+
+  let hits = 0;
+  for (const q of qIds) {
+    if (docIds.has(q)) hits++;
+  }
+  const base = hits / qIds.length;
+  if (symbolName && qIds.includes(symbolName.toLowerCase())) {
+    return Math.min(1, base + 0.25);
+  }
+  return Math.min(1, base);
 }
 
 export function cosineSimilarity(a: number[], b: number[]): number {
@@ -136,6 +196,57 @@ export interface HybridRetrieveParams {
   roles?: UserRole[];
   /** Optional visibility tier filter applied pre-retrieval. */
   visibility?: DocumentVisibility[];
+  /** Mandatory tenant organization filter when multi-tenant mode is active. */
+  organizationId?: string;
+  /** Optional project allowlist filter applied pre-retrieval. */
+  projectIds?: string[];
+  /** Optional connected source allowlist filter applied pre-retrieval. */
+  sourceIds?: string[];
+  /** Optional query intent for engineering-aware reranking. */
+  intent?: QueryIntent;
+  /** Optional custom reranker adapter. */
+  reranker?: RerankerAdapter;
+}
+
+export class HeuristicEngineeringReranker implements RerankerAdapter {
+  rerank(chunks: RetrievedChunk[], context: RerankContext): RetrievedChunk[] {
+    const queryIds = new Set(tokenizeIdentifiers(context.query));
+    const isCodeIntent =
+      context.intent === 'codebase_understanding' ||
+      context.intent === 'api_intelligence' ||
+      context.intent === 'bug_investigation' ||
+      context.intent === 'impact_analysis';
+    const isDocIntent =
+      context.intent === 'decision_discovery' ||
+      context.intent === 'onboarding' ||
+      context.intent === 'doc_drafting';
+
+    return [...chunks]
+      .map((chunk) => {
+        let boost = 0;
+        if (chunk.symbolName && queryIds.has(chunk.symbolName.toLowerCase())) {
+          boost += 0.08;
+        }
+        if (chunk.externalPath && queryIds.has(chunk.externalPath.toLowerCase())) {
+          boost += 0.06;
+        }
+        const isCodeChunk = chunk.symbolKind !== undefined && chunk.symbolKind !== 'doc';
+        if (isCodeIntent && isCodeChunk) boost += 0.04;
+        if (isDocIntent && !isCodeChunk) boost += 0.04;
+        if (context.intent === 'decision_discovery' && /\b(ADR|RFC|decision|supersedes)\b/i.test(`${chunk.title} ${chunk.content}`)) {
+          boost += 0.06;
+        }
+        if (context.intent === 'api_intelligence' && (chunk.symbolKind === 'route' || /\/api\//i.test(chunk.content))) {
+          boost += 0.06;
+        }
+        return {
+          ...chunk,
+          score: Number(Math.min(1, chunk.score + boost).toFixed(4)),
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, context.topK);
+  }
 }
 
 /**
@@ -171,11 +282,23 @@ export function hybridRetrieve(params: HybridRetrieveParams): RetrievedChunk[] {
     documentIds,
     roles = ['patient'],
     visibility,
+    organizationId,
+    projectIds,
+    sourceIds,
+    intent,
+    reranker,
   } = params;
 
   const allowedIds = documentIds && documentIds.length > 0 ? new Set(documentIds) : null;
-  // Pre-retrieval security trimming: filter unauthorized chunks BEFORE any BM25 or vector scoring
+  const allowedProjects = projectIds && projectIds.length > 0 ? new Set(projectIds) : null;
+  const allowedSources = sourceIds && sourceIds.length > 0 ? new Set(sourceIds) : null;
+
+  // Pre-retrieval security & tenant trimming: filter unauthorized/deleted chunks BEFORE any scoring
   const candidates = chunks.filter((c) => {
+    if (c.status && c.status !== 'active') return false;
+    if (organizationId && c.organizationId !== organizationId) return false;
+    if (allowedProjects && (!c.projectId || !allowedProjects.has(c.projectId))) return false;
+    if (allowedSources && (!c.sourceId || !allowedSources.has(c.sourceId))) return false;
     if (allowedIds && !allowedIds.has(c.documentId)) return false;
     return isChunkAuthorized(c, roles, visibility);
   });
@@ -184,20 +307,27 @@ export function hybridRetrieve(params: HybridRetrieveParams): RetrievedChunk[] {
 
   const bm25Scores = computeBm25Scores(
     query,
-    candidates.map((c) => `${c.title} ${c.location} ${c.content}`)
+    candidates.map((c) => `${c.title} ${c.location} ${c.symbolName ?? ''} ${c.content}`)
   );
 
   const scored = candidates.map((chunk, idx) => {
     const denseScore = chunk.embedding
       ? Math.max(0, cosineSimilarity(queryEmbedding, chunk.embedding))
       : 0;
-    const lexicalScore = bm25Scores[idx] ?? 0;
-    const hybridScore = 0.6 * denseScore + 0.4 * lexicalScore;
+    const bm25Score = bm25Scores[idx] ?? 0;
+    const idScore = computeIdentifierMatchScore(
+      query,
+      `${chunk.title} ${chunk.location} ${chunk.externalPath ?? ''} ${chunk.content}`,
+      chunk.symbolName
+    );
+    const lexicalScore = Math.min(1, 0.7 * bm25Score + 0.3 * idScore);
+    const hybridScore = 0.55 * denseScore + 0.3 * bm25Score + 0.15 * idScore;
 
     return {
       chunk,
       denseScore,
       lexicalScore,
+      idScore,
       hybridScore,
       idx,
     };
@@ -206,6 +336,7 @@ export function hybridRetrieve(params: HybridRetrieveParams): RetrievedChunk[] {
   // Compute RRF ranks (k = 60)
   const byDense = [...scored].sort((a, b) => b.denseScore - a.denseScore);
   const byLexical = [...scored].sort((a, b) => b.lexicalScore - a.lexicalScore);
+  const byIdentifier = [...scored].sort((a, b) => b.idScore - a.idScore);
 
   const denseRank = new Map<number, number>();
   byDense.forEach((item, rank) => denseRank.set(item.idx, rank + 1));
@@ -213,27 +344,45 @@ export function hybridRetrieve(params: HybridRetrieveParams): RetrievedChunk[] {
   const lexicalRank = new Map<number, number>();
   byLexical.forEach((item, rank) => lexicalRank.set(item.idx, rank + 1));
 
+  const idRank = new Map<number, number>();
+  byIdentifier.forEach((item, rank) => idRank.set(item.idx, rank + 1));
+
   const kRrf = 60;
   const ranked = scored
     .map((item) => {
       const rrf =
         1 / (kRrf + (denseRank.get(item.idx) ?? scored.length)) +
-        1 / (kRrf + (lexicalRank.get(item.idx) ?? scored.length));
+        1 / (kRrf + (lexicalRank.get(item.idx) ?? scored.length)) +
+        1 / (kRrf + (idRank.get(item.idx) ?? scored.length));
       return { ...item, rrf };
     })
-    .filter((item) => item.hybridScore >= minScore)
+    .filter((item) => item.hybridScore >= minScore || item.idScore >= 0.85)
     .sort((a, b) => {
       if (Math.abs(b.hybridScore - a.hybridScore) > 1e-6) {
         return b.hybridScore - a.hybridScore;
       }
       return b.rrf - a.rrf;
-    })
-    .slice(0, topK);
+    });
 
-  return ranked.map((item) => ({
+  const mapped: RetrievedChunk[] = ranked.map((item) => ({
     ...item.chunk,
     score: Number(item.hybridScore.toFixed(4)),
     denseScore: Number(item.denseScore.toFixed(4)),
     lexicalScore: Number(item.lexicalScore.toFixed(4)),
   }));
+
+  if (reranker) {
+    const res = reranker.rerank(mapped, {
+      query,
+      intent: intent ?? 'general',
+      topK,
+    });
+    if (Array.isArray(res)) return res;
+  }
+
+  if (intent && intent !== 'general') {
+    return new HeuristicEngineeringReranker().rerank(mapped, { query, intent, topK });
+  }
+
+  return mapped.slice(0, topK);
 }

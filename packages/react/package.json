@@ -1,5 +1,5 @@
 {
-  "name": "@kairo/react",
+  "name": "@aurx/react",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./src/styles/kairo.css",
+    "./styles.css": "./src/styles/aurx.css",
     "./tokens.css": "./src/styles/tokens.css"
   },
   "scripts": {
@@ -19,7 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kairo/core": "workspace:*"
+    "@aurx/core": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.0.0",

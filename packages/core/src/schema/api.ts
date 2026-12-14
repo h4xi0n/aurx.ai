@@ -22,6 +22,7 @@ export const HistoryTurnSchema = z.object({
 });
 export type HistoryTurn = z.infer<typeof HistoryTurnSchema>;
 
+/** Request payload schema for `POST /api/v1/chat/stream`. */
 export const ChatStreamRequestSchema = z.object({
   sessionId: z.string().min(1),
   message: z.string().min(1).max(4000),
@@ -30,6 +31,9 @@ export const ChatStreamRequestSchema = z.object({
   minScore: z.number().min(0).max(1).optional(),
   provider: ModelProviderSchema.optional(),
   audience: UserRoleSchema.optional(),
+  organizationId: z.string().min(1).optional(),
+  projectId: z.string().min(1).optional(),
+  sourceIds: z.array(z.string().min(1)).optional(),
 });
 export type ChatStreamRequest = z.infer<typeof ChatStreamRequestSchema>;
 
@@ -40,6 +44,9 @@ export const RetrieveRequestSchema = z.object({
   documentIds: z.array(z.string().min(1)).optional(),
   roles: z.array(UserRoleSchema).optional(),
   visibility: z.array(DocumentVisibilitySchema).optional(),
+  organizationId: z.string().min(1).optional(),
+  projectIds: z.array(z.string().min(1)).optional(),
+  sourceIds: z.array(z.string().min(1)).optional(),
 });
 export type RetrieveRequest = z.infer<typeof RetrieveRequestSchema>;
 
@@ -116,6 +123,7 @@ export const SSEDoneEventSchema = z.object({
   }),
 });
 
+/** Discriminated union of typed SSE frames emitted by `POST /api/v1/chat/stream`. */
 export const SSEEventSchema = z.discriminatedUnion('event', [
   SSEStepEventSchema,
   SSETokenEventSchema,
@@ -126,11 +134,12 @@ export const SSEEventSchema = z.discriminatedUnion('event', [
 ]);
 export type SSEEvent = z.infer<typeof SSEEventSchema>;
 
+/** JSON Schema definition for the `retrieve_knowledge` hybrid vector + BM25 RAG tool. */
 export const RETRIEVE_KNOWLEDGE_TOOL_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   name: 'retrieve_knowledge',
   description:
-    'Searches the indexed Kairo knowledge base using hybrid dense vector + BM25 lexical retrieval and returns ranked document chunks.',
+    'Searches the indexed AURX.AI knowledge base using hybrid dense vector + BM25 lexical retrieval and returns ranked document chunks.',
   parameters: {
     type: 'object',
     properties: {
@@ -168,6 +177,7 @@ export const RETRIEVE_KNOWLEDGE_TOOL_SCHEMA = {
   },
 } as const;
 
+/** JSON Schema definition for fetching a cited chunk and its surrounding context. */
 export const LOOKUP_DOCUMENT_CHUNK_TOOL_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
   name: 'lookup_document_chunk',
@@ -188,6 +198,79 @@ export const LOOKUP_DOCUMENT_CHUNK_TOOL_SCHEMA = {
       },
     },
     required: ['documentId', 'chunkIndex'],
+    additionalProperties: false,
+  },
+} as const;
+
+/** JSON Schema definition for searching indexed code symbols by name or kind. */
+export const SEARCH_SYMBOLS_TOOL_SCHEMA = {
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  name: 'search_symbols',
+  description:
+    'Searches indexed code symbols (functions, classes, methods, interfaces, routes) by symbol name or kind within authorized project sources.',
+  parameters: {
+    type: 'object',
+    properties: {
+      symbolQuery: {
+        type: 'string',
+        minLength: 1,
+        maxLength: 200,
+        description: 'Symbol name or prefix to match (e.g., RagAgentService, /api/v1/chat/stream).',
+      },
+      symbolKind: {
+        type: 'string',
+        description: 'Optional symbol kind filter (function, class, method, interface, type, route, config).',
+      },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 20,
+      },
+    },
+    required: ['symbolQuery'],
+    additionalProperties: false,
+  },
+} as const;
+
+/** JSON Schema definition for traversing code-to-doc and import dependency edges. */
+export const TRAVERSE_EDGES_TOOL_SCHEMA = {
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  name: 'traverse_edges',
+  description:
+    'Traverses relational knowledge edges (imports, defines, documents, calls_endpoint, supersedes, references) for impact analysis and API intelligence.',
+  parameters: {
+    type: 'object',
+    properties: {
+      target: {
+        type: 'string',
+        minLength: 1,
+        maxLength: 300,
+        description: 'Document ID, symbol name, file path, or endpoint path to traverse from/to.',
+      },
+      edgeType: {
+        type: 'string',
+        description: 'Optional edge type filter (imports, defines, documents, calls_endpoint, supersedes, references).',
+      },
+    },
+    required: ['target'],
+    additionalProperties: false,
+  },
+} as const;
+
+/** JSON Schema definition for listing authorized connected knowledge sources in the project. */
+export const LIST_PROJECT_SOURCES_TOOL_SCHEMA = {
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  name: 'list_project_sources',
+  description:
+    'Lists connected knowledge sources (GitHub repositories, Google Drive folders, manual uploads) authorized for the current project.',
+  parameters: {
+    type: 'object',
+    properties: {
+      projectId: {
+        type: 'string',
+        description: 'Optional project ID to filter sources.',
+      },
+    },
     additionalProperties: false,
   },
 } as const;

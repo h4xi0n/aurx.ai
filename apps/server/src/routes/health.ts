@@ -1,15 +1,27 @@
 import { Hono } from 'hono';
-import type { ModelProvider } from '@kairo/core/schema';
-import type { JsonVectorStoreAdapter } from '../adapters/jsonVectorStore.js';
+import type { VectorStoreAdapter } from '@aurx/core/adapters';
+import type { ModelProvider } from '@aurx/core/schema';
+
+type StatsAwareStore = VectorStoreAdapter & {
+  getStats?: () => { indexedDocs: number; indexedChunks: number };
+};
 
 export function createHealthRoutes(options: {
-  vectorStore: JsonVectorStoreAdapter;
+  vectorStore: StatsAwareStore;
   defaultProvider: () => ModelProvider;
 }): Hono {
   const router = new Hono();
 
-  router.get('/health', (c) => {
-    const stats = options.vectorStore.getStats();
+  router.get('/health', async (c) => {
+    const stats = options.vectorStore.getStats
+      ? options.vectorStore.getStats()
+      : await (async () => {
+          const docs = await options.vectorStore.listDocuments();
+          return {
+            indexedDocs: docs.length,
+            indexedChunks: docs.reduce((sum, d) => sum + d.chunkCount, 0),
+          };
+        })();
     return c.json(
       {
         ok: true,

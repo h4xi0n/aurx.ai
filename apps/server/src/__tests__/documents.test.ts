@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAX_UPLOAD_SIZE_BYTES } from '@kairo/core/schema';
+import { MAX_UPLOAD_SIZE_BYTES } from '@aurx/core/schema';
 import { JsonVectorStoreAdapter } from '../adapters/jsonVectorStore.js';
 import { createApp } from '../app.js';
 
@@ -44,7 +44,7 @@ function buildMinimalPdf(text: string): Uint8Array {
 
 describe('GET /api/v1/health & /api/v1/documents (#9)', () => {
   it('returns health status and supports .md, .txt, .json, and text .pdf ingestion + persistence + delete', async () => {
-    const tempDir = await mkdtemp(join(tmpDirRoot(), 'kairo-test-'));
+    const tempDir = await mkdtemp(join(tmpDirRoot(), 'aurx-test-'));
     const storePath = join(tempDir, 'store.json');
 
     try {
@@ -66,7 +66,7 @@ describe('GET /api/v1/health & /api/v1/documents (#9)', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           filename: 'guide.md',
-          content: '# Guide\n\nKairo indexes Markdown documents cleanly.',
+          content: '# Guide\n\nAurx indexes Markdown documents cleanly.',
         }),
       });
       expect(mdRes.status).toBe(201);
@@ -87,7 +87,7 @@ describe('GET /api/v1/health & /api/v1/documents (#9)', () => {
       const jsonForm = new FormData();
       jsonForm.append(
         'file',
-        new File([JSON.stringify({ service: 'kairo', retries: 3 })], 'config.json', {
+        new File([JSON.stringify({ service: 'aurx', retries: 3 })], 'config.json', {
           type: 'application/json',
         })
       );
@@ -98,7 +98,7 @@ describe('GET /api/v1/health & /api/v1/documents (#9)', () => {
       expect(jsonRes.status).toBe(201);
 
       // 4. Text PDF upload (.pdf)
-      const pdfBytes = buildMinimalPdf('Kairo PDF extraction works cleanly.');
+      const pdfBytes = buildMinimalPdf('Aurx PDF extraction works cleanly.');
       const pdfForm = new FormData();
       pdfForm.append('file', new File([pdfBytes], 'manual.pdf', { type: 'application/pdf' }));
       const pdfRes = await app.request('/api/v1/documents', {

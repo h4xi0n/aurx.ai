@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { DocumentVisibilitySchema, UserRoleSchema } from './entities.js';
-import type { KairoTelemetryEvent } from './telemetry.js';
+import type { AurxTelemetryEvent } from './telemetry.js';
 
+/** Supported LLM inference provider identifiers for AURX.AI client and server configs. */
 export const ModelProviderSchema = z.enum([
   'openai',
   'anthropic',
@@ -15,7 +16,7 @@ export type ModelProvider = z.infer<typeof ModelProviderSchema>;
 export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
 export type ThemeMode = z.infer<typeof ThemeModeSchema>;
 
-export const DomainPresetSchema = z.enum(['general', 'healthcare']);
+export const DomainPresetSchema = z.enum(['general', 'healthcare', 'engineering']);
 export type DomainPreset = z.infer<typeof DomainPresetSchema>;
 
 export const KnowledgeSourceSchema = z.object({
@@ -28,7 +29,8 @@ export const KnowledgeSourceSchema = z.object({
 });
 export type KnowledgeSource = z.infer<typeof KnowledgeSourceSchema>;
 
-export const KairoConfigSchema = z
+/** Strict Zod schema for validating {@link AurxConfig} passed to `<AurxChat />` and `Aurx.init()`. */
+export const AurxConfigSchema = z
   .object({
     agentName: z.string().min(1, 'agentName must be a non-empty string'),
     apiBaseUrl: z.string().min(1).optional(),
@@ -44,7 +46,7 @@ export const KairoConfigSchema = z
     authToken: z.string().min(1).optional(),
     domainPreset: DomainPresetSchema.optional(),
     onTelemetry: z
-      .custom<(event: KairoTelemetryEvent) => void>(
+      .custom<(event: AurxTelemetryEvent) => void>(
         (value) => typeof value === 'function',
         { message: 'onTelemetry must be a function' }
       )
@@ -52,4 +54,4 @@ export const KairoConfigSchema = z
   })
   .strict();
 
-export type KairoConfig = z.infer<typeof KairoConfigSchema>;
+export type AurxConfig = z.infer<typeof AurxConfigSchema>;

@@ -1,23 +1,23 @@
-import { redactSecrets, type ConfigValidationIssue } from '@kairo/core';
+import { redactSecrets, type ConfigValidationIssue } from '@aurx/core';
 
-export interface KairoErrorCardProps {
+export interface AurxErrorCardProps {
   title?: string;
   issues?: ConfigValidationIssue[];
   errorMessage?: string;
 }
 
 /**
- * Isolated error card rendered when Kairo configuration is invalid or an
+ * Isolated error card rendered when Aurx configuration is invalid or an
  * internal UI error occurs. Never crashes the host application and redacts secrets.
  */
-export function KairoErrorCard({
-  title = 'Kairo Configuration Error',
+export function AurxErrorCard({
+  title = 'Aurx Configuration Error',
   issues,
   errorMessage,
-}: KairoErrorCardProps) {
+}: AurxErrorCardProps) {
   return (
-    <div className="kairo-root" data-testid="kairo-error-card">
-      <div className="kairo-error-card" role="alert" aria-live="assertive">
+    <div className="aurx-root" data-testid="aurx-error-card">
+      <div className="aurx-error-card" role="alert" aria-live="assertive">
         <h2 style={{ margin: '0 0 8px', fontSize: '1rem', fontWeight: 700 }}>{title}</h2>
         {errorMessage ? (
           <p style={{ margin: '0 0 8px' }}>{redactSecrets(errorMessage)}</p>

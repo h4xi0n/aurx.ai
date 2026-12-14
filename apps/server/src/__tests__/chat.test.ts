@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { LLMProviderAdapter } from '@kairo/core/adapters';
-import { MockEmbeddingAdapter, MockLLMProvider } from '@kairo/core/rag';
+import type { LLMProviderAdapter } from '@aurx/core/adapters';
+import { MockEmbeddingAdapter, MockLLMProvider } from '@aurx/core/rag';
 import { createApp } from '../app.js';
-import { seedDefaultKairoDocs } from '../seed/kairoDocs.js';
+import { seedDefaultAurxDocs } from '../seed/aurxDocs.js';
 
 interface ParsedSSEFrame {
   event: string;
@@ -54,14 +54,14 @@ describe('POST /api/v1/chat/stream (#10)', () => {
     const { app, vectorStore, ingestionService } = createApp({
       env: { mockChunkDelayMs: 0 },
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const res = await app.request('/api/v1/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sessionId: 'sess-1',
-        message: 'How does Kairo score hybrid retrieval and minConfidence?',
+        message: 'How does Aurx score hybrid retrieval and minConfidence?',
       }),
     });
 
@@ -103,7 +103,7 @@ describe('POST /api/v1/chat/stream (#10)', () => {
         embedding: new MockEmbeddingAdapter(),
       }),
     });
-    await seedDefaultKairoDocs(vectorStore, ingestionService);
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
 
     const res = await app.request('/api/v1/chat/stream', {
       method: 'POST',
@@ -127,7 +127,7 @@ describe('POST /api/v1/chat/stream (#10)', () => {
   it('fails fast with 400 PROVIDER_NOT_CONFIGURED without leaking env var names when cloud key is missing', async () => {
     const { app } = createApp({
       env: {
-        KAIRO_DEFAULT_PROVIDER: 'mock',
+        AURX_DEFAULT_PROVIDER: 'mock',
         OPENAI_API_KEY: '',
         mockChunkDelayMs: 0,
       },

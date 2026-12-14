@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Kairo All-in-One AWS EC2 Bootstrap Script (Ubuntu 24.04 LTS)
+# Aurx All-in-One AWS EC2 Bootstrap Script (Ubuntu 24.04 LTS)
 # Target: t3.small / ap-southeast-2 (or any Ubuntu 24.04 x86_64/arm64 instance)
-exec > >(tee -a /var/log/kairo-userdata.log) 2>&1
+exec > >(tee -a /var/log/aurx-userdata.log) 2>&1
 
-REPO_URL="https://github.com/h4xi0n/kairo-chat-agent.git"
-APP_DIR="/opt/kairo"
-DATA_DIR="/var/lib/kairo"
-ENV_DIR="/etc/kairo"
+REPO_URL="https://github.com/h4xi0n/aurx-chat-agent.git"
+APP_DIR="/opt/aurx"
+DATA_DIR="/var/lib/aurx"
+ENV_DIR="/etc/aurx"
 ENV_FILE="${ENV_DIR}/server.env"
 
-echo "[kairo-userdata] Starting bootstrap at $(date -Is)"
+echo "[aurx-userdata] Starting bootstrap at $(date -Is)"
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -49,15 +49,15 @@ if ! command -v caddy >/dev/null 2>&1; then
 fi
 
 # 4. Create dedicated unprivileged system user and persistent data directory
-if ! id -u kairo >/dev/null 2>&1; then
-  useradd --system --no-create-home --shell /usr/sbin/nologin kairo
+if ! id -u aurx >/dev/null 2>&1; then
+  useradd --system --no-create-home --shell /usr/sbin/nologin aurx
 fi
 
 mkdir -p "${DATA_DIR}" "${ENV_DIR}"
-chown -R kairo:kairo "${DATA_DIR}"
+chown -R aurx:aurx "${DATA_DIR}"
 chmod 750 "${DATA_DIR}"
 
-# 5. Clone and build Kairo monorepo
+# 5. Clone and build Aurx monorepo
 if [[ ! -d "${APP_DIR}/.git" ]]; then
   git clone --depth 1 "${REPO_URL}" "${APP_DIR}"
 else
@@ -67,7 +67,7 @@ fi
 cd "${APP_DIR}"
 pnpm install --frozen-lockfile
 pnpm -r build
-chown -R kairo:kairo "${APP_DIR}"
+chown -R aurx:aurx "${APP_DIR}"
 
 # 6. Generate secure random RBAC tokens and server environment file (idempotent)
 if [[ ! -f "${ENV_FILE}" ]]; then
@@ -75,29 +75,29 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   ADMIN_TOKEN="$(openssl rand -hex 32)"
 
   cat > "${ENV_FILE}" <<EOF
-# Kairo Server Production Environment
+# Aurx Server Production Environment
 PORT=8787
-KAIRO_DEFAULT_PROVIDER=mock
-KAIRO_FALLBACK_PROVIDER=
-KAIRO_DOMAIN_PRESET=healthcare
-KAIRO_STORE_PATH=${DATA_DIR}/kairo-store.json
-KAIRO_CORS_ORIGINS=
+AURX_DEFAULT_PROVIDER=mock
+AURX_FALLBACK_PROVIDER=
+AURX_DOMAIN_PRESET=healthcare
+AURX_STORE_PATH=${DATA_DIR}/aurx-store.json
+AURX_CORS_ORIGINS=
 
 # Generated RBAC tokens (keep secret)
-KAIRO_STAFF_TOKEN=${STAFF_TOKEN}
-KAIRO_ADMIN_TOKEN=${ADMIN_TOKEN}
+AURX_STAFF_TOKEN=${STAFF_TOKEN}
+AURX_ADMIN_TOKEN=${ADMIN_TOKEN}
 
-# Optional LLM Provider API Keys (uncomment and set, then restart kairo-server)
+# Optional LLM Provider API Keys (uncomment and set, then restart aurx-server)
 # OPENAI_API_KEY=
-# KAIRO_OPENAI_MODEL=gpt-4o-mini
+# AURX_OPENAI_MODEL=gpt-4o-mini
 # ANTHROPIC_API_KEY=
-# KAIRO_ANTHROPIC_MODEL=claude-3-7-sonnet-20250219
+# AURX_ANTHROPIC_MODEL=claude-3-7-sonnet-20250219
 # GEMINI_API_KEY=
-# KAIRO_GEMINI_MODEL=gemini-2.5-flash
+# AURX_GEMINI_MODEL=gemini-2.5-flash
 # NVIDIA_API_KEY=
-# KAIRO_NIM_BASE_URL=https://integrate.api.nvidia.com/v1
-# KAIRO_NIM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
-# KAIRO_NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b
+# AURX_NIM_BASE_URL=https://integrate.api.nvidia.com/v1
+# AURX_NIM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
+# AURX_NIM_EMBED_MODEL=nvidia/nemotron-3.5-embed-1b
 EOF
 
   chown root:root "${ENV_FILE}"
@@ -105,14 +105,14 @@ EOF
 fi
 
 # 7. Install systemd service and Caddyfile
-install -m 644 "${APP_DIR}/deploy/kairo-server.service" /etc/systemd/system/kairo-server.service
+install -m 644 "${APP_DIR}/deploy/aurx-server.service" /etc/systemd/system/aurx-server.service
 install -m 644 "${APP_DIR}/deploy/Caddyfile" /etc/caddy/Caddyfile
 
 # 8. Enable and start services
 systemctl daemon-reload
-systemctl enable kairo-server
-systemctl restart kairo-server
+systemctl enable aurx-server
+systemctl restart aurx-server
 systemctl enable caddy
 systemctl restart caddy
 
-echo "[kairo-userdata] Bootstrap complete at $(date -Is)"
+echo "[aurx-userdata] Bootstrap complete at $(date -Is)"

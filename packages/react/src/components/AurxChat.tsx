@@ -8,30 +8,36 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  KairoApiClient,
+  AurxApiClient,
   PendingQueue,
   SessionStore,
-  validateKairoConfig,
+  validateAurxConfig,
   type Citation,
-  type KairoConfig,
+  type AurxConfig,
   type ThemeMode,
-} from '@kairo/core';
-import { useKairoChat } from '../hooks/useKairoChat.js';
-import { useKairoSession } from '../hooks/useKairoSession.js';
+} from '@aurx/core';
+import { useAurxChat } from '../hooks/useAurxChat.js';
+import { useAurxSession } from '../hooks/useAurxSession.js';
 import { useViewportBreakpoint } from '../hooks/useViewportBreakpoint.js';
 import { ChatHeader } from './ChatHeader.js';
 import { CitationInspector } from './CitationInspector.js';
 import { ComposerBar } from './ComposerBar.js';
-import { KairoErrorCard } from './KairoErrorCard.js';
+import { AurxErrorCard } from './AurxErrorCard.js';
 import { KnowledgeSourcesPanel } from './KnowledgeSourcesPanel.js';
 import { MessageList } from './MessageList.js';
 import { OfflineQueueBanner } from './OfflineQueueBanner.js';
 import { SessionSidebar } from './SessionSidebar.js';
 
-export interface KairoChatProps {
+/** Props for {@link AurxChat}. */
+export interface AurxChatProps {
+  /** Raw SDK configuration object validated via `validateAurxConfig`. */
   config: unknown;
   className?: string;
-  apiClient?: KairoApiClient;
+  /** Forces the compact mobile-width layout (`370px`, `mobile` breakpoint) regardless of host container width. */
+  compact?: boolean;
+  /** Pre-fills the composer draft when mounted or when the prompt changes. */
+  initialPrompt?: string;
+  apiClient?: AurxApiClient;
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
 }
@@ -41,7 +47,7 @@ interface ErrorBoundaryState {
   message: string;
 }
 
-class KairoErrorBoundary extends Component<
+class AurxErrorBoundary extends Component<
   { children: ReactNode },
   ErrorBoundaryState
 > {
@@ -52,14 +58,14 @@ class KairoErrorBoundary extends Component<
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error captured in isolated Kairo boundary without crashing host app
+    // Error captured in isolated Aurx boundary without crashing host app
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <KairoErrorCard
-          title="Kairo UI Error"
+        <AurxErrorCard
+          title="Aurx UI Error"
           errorMessage={this.state.message}
         />
       );
@@ -68,28 +74,32 @@ class KairoErrorBoundary extends Component<
   }
 }
 
-interface ValidatedKairoChatProps {
-  config: KairoConfig;
+interface ValidatedAurxChatProps {
+  config: AurxConfig;
   className?: string;
-  apiClient?: KairoApiClient;
+  compact?: boolean;
+  initialPrompt?: string;
+  apiClient?: AurxApiClient;
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
 }
 
 const THEME_ORDER: ThemeMode[] = ['light', 'dark', 'system'];
 
-function ValidatedKairoChat({
+function ValidatedAurxChat({
   config,
   className,
+  compact,
+  initialPrompt,
   apiClient: injectedClient,
   sessionStore,
   pendingQueue,
-}: ValidatedKairoChatProps) {
+}: ValidatedAurxChatProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const initStartRef = useRef<number>(
     typeof performance !== 'undefined' ? performance.now() : Date.now()
   );
-  const viewport = useViewportBreakpoint(rootRef);
+  const viewport = useViewportBreakpoint(rootRef, { forceCompact: compact });
 
   const [theme, setTheme] = useState<ThemeMode>(config.theme);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(viewport.isDesktop);
@@ -108,7 +118,7 @@ function ValidatedKairoChat({
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const duration = Math.max(0, Math.round(now - initStartRef.current));
     config.onTelemetry?.({
-      type: 'kairo_sdk_initialized',
+      type: 'aurx_sdk_initialized',
       platform: viewport.telemetryViewport,
       theme: config.theme,
       status: 'success',
@@ -121,7 +131,7 @@ function ValidatedKairoChat({
   const apiClient = useMemo(
     () =>
       injectedClient ??
-      new KairoApiClient({
+      new AurxApiClient({
         apiBaseUrl: config.apiBaseUrl,
         timeoutMs: config.timeoutMs,
         authToken: config.authToken,
@@ -129,8 +139,8 @@ function ValidatedKairoChat({
     [injectedClient, config.apiBaseUrl, config.timeoutMs, config.authToken]
   );
 
-  const session = useKairoSession({ sessionStore, pendingQueue });
-  const chat = useKairoChat({
+  const session = useAurxSession({ sessionStore, pendingQueue });
+  const chat = useAurxChat({
     config,
     session,
     apiClient,
@@ -140,17 +150,19 @@ function ValidatedKairoChat({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && selectedCitation && viewport.isDesktop) {
+        event.preventDefault();
+        event.stopPropagation();
         setSelectedCitation(null);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [selectedCitation, viewport.isDesktop]);
 
   const handleOpenCitation = (citation: Citation) => {
     setSelectedCitation(citation);
     config.onTelemetry?.({
-      type: 'kairo_citation_opened',
+      type: 'aurx_citation_opened',
       session_id: session.activeSessionId,
       citation_index: citation.index,
       source_type: 'document',
@@ -168,12 +180,12 @@ function ValidatedKairoChat({
   return (
     <div
       ref={rootRef}
-      className={className ? `kairo-root ${className}` : 'kairo-root'}
-      data-kairo-theme={theme}
+      className={className ? `aurx-root ${className}` : 'aurx-root'}
+      data-aurx-theme={theme}
       data-viewport={viewport.breakpoint}
-      data-testid="kairo-chat-root"
+      data-testid="aurx-chat-root"
     >
-      <div className="kairo-shell">
+      <div className="aurx-shell">
         <SessionSidebar
           sessions={session.sessions}
           activeSessionId={session.activeSessionId}
@@ -185,7 +197,7 @@ function ValidatedKairoChat({
           onDeleteSession={(id) => void session.deleteSession(id)}
         />
 
-        <div className="kairo-main">
+        <div className="aurx-main">
           <ChatHeader
             agentName={config.agentName}
             provider={config.modelProvider}
@@ -214,6 +226,7 @@ function ValidatedKairoChat({
           <ComposerBar
             uiState={chat.uiState}
             sessionId={session.activeSessionId}
+            initialPrompt={initialPrompt}
             onSend={(prompt) => void chat.sendMessage(prompt)}
             onStop={chat.stopStreaming}
           />
@@ -237,18 +250,18 @@ function ValidatedKairoChat({
 }
 
 /**
- * Declarative Kairo RAG Chatbot component with built-in config validation,
+ * Declarative AURX.AI RAG Chatbot component with built-in config validation,
  * isolated error boundary, adaptive Desktop/Tablet/Mobile layout, and streaming citations.
  */
-export function KairoChat(props: KairoChatProps) {
-  const validation = useMemo(() => validateKairoConfig(props.config), [props.config]);
+export function AurxChat(props: AurxChatProps) {
+  const validation = useMemo(() => validateAurxConfig(props.config), [props.config]);
 
   useEffect(() => {
     if (!validation.ok && props.config && typeof props.config === 'object') {
       const maybeTelemetry = (props.config as { onTelemetry?: unknown }).onTelemetry;
       if (typeof maybeTelemetry === 'function') {
         (maybeTelemetry as (e: unknown) => void)({
-          type: 'kairo_sdk_initialized',
+          type: 'aurx_sdk_initialized',
           platform: 'desktop',
           theme: 'system',
           status: 'error',
@@ -259,18 +272,20 @@ export function KairoChat(props: KairoChatProps) {
   }, [validation, props.config]);
 
   if (!validation.ok) {
-    return <KairoErrorCard issues={validation.issues} />;
+    return <AurxErrorCard issues={validation.issues} />;
   }
 
   return (
-    <KairoErrorBoundary>
-      <ValidatedKairoChat
+    <AurxErrorBoundary>
+      <ValidatedAurxChat
         config={validation.config}
         className={props.className}
+        compact={props.compact}
+        initialPrompt={props.initialPrompt}
         apiClient={props.apiClient}
         sessionStore={props.sessionStore}
         pendingQueue={props.pendingQueue}
       />
-    </KairoErrorBoundary>
+    </AurxErrorBoundary>
   );
 }

@@ -1,6 +1,6 @@
-import type { EmbeddingAdapter, LLMProviderAdapter } from '@kairo/core/adapters';
-import { MockEmbeddingAdapter, MockLLMProvider } from '@kairo/core/rag';
-import type { DomainPreset, HistoryTurn, ModelProvider } from '@kairo/core/schema';
+import type { EmbeddingAdapter, LLMProviderAdapter } from '@aurx/core/adapters';
+import { MockEmbeddingAdapter, MockLLMProvider } from '@aurx/core/rag';
+import type { DomainPreset, HistoryTurn, ModelProvider } from '@aurx/core/schema';
 import { AppError } from '../middleware/errorHandler.js';
 
 export class ProviderUpstreamError extends Error {
@@ -458,24 +458,31 @@ export class FallbackEmbeddingAdapter implements EmbeddingAdapter {
 }
 
 export interface ServerEnvConfig {
-  KAIRO_DEFAULT_PROVIDER?: string;
-  KAIRO_FALLBACK_PROVIDER?: string;
-  KAIRO_DOMAIN_PRESET?: DomainPreset;
-  KAIRO_CORS_ORIGINS?: string;
-  KAIRO_STAFF_TOKEN?: string;
-  KAIRO_ADMIN_TOKEN?: string;
+  NODE_ENV?: string;
+  AURX_ALLOW_INSECURE_DEV_AUTH?: string;
+  AURX_DEFAULT_PROVIDER?: string;
+  AURX_FALLBACK_PROVIDER?: string;
+  AURX_DOMAIN_PRESET?: DomainPreset;
+  AURX_CORS_ORIGINS?: string;
+  AURX_STAFF_TOKEN?: string;
+  AURX_ADMIN_TOKEN?: string;
   OPENAI_API_KEY?: string;
-  KAIRO_OPENAI_MODEL?: string;
+  AURX_OPENAI_MODEL?: string;
   ANTHROPIC_API_KEY?: string;
-  KAIRO_ANTHROPIC_MODEL?: string;
+  AURX_ANTHROPIC_MODEL?: string;
   GEMINI_API_KEY?: string;
-  KAIRO_GEMINI_MODEL?: string;
+  AURX_GEMINI_MODEL?: string;
   OLLAMA_BASE_URL?: string;
-  KAIRO_OLLAMA_MODEL?: string;
+  AURX_OLLAMA_MODEL?: string;
   NVIDIA_API_KEY?: string;
-  KAIRO_NIM_BASE_URL?: string;
-  KAIRO_NIM_MODEL?: string;
-  KAIRO_NIM_EMBED_MODEL?: string;
+  AURX_NIM_BASE_URL?: string;
+  AURX_NIM_MODEL?: string;
+  AURX_NIM_EMBED_MODEL?: string;
+  AURX_STORAGE_DRIVER?: string;
+  AURX_SQLITE_PATH?: string;
+  AURX_ENCRYPTION_KEY?: string;
+  AURX_GITHUB_WEBHOOK_SECRET?: string;
+  AURX_PLAN_TIER?: string;
   mockChunkDelayMs?: number;
 }
 
@@ -513,7 +520,7 @@ function buildAdapterForProvider(
       const key = env.OPENAI_API_KEY?.trim();
       if (!key) return null;
       return {
-        llm: new OpenAIAdapter(key, env.KAIRO_OPENAI_MODEL || 'gpt-4o-mini'),
+        llm: new OpenAIAdapter(key, env.AURX_OPENAI_MODEL || 'gpt-4o-mini'),
         embedding: new FallbackEmbeddingAdapter(new OpenAIEmbeddingAdapter(key)),
       };
     }
@@ -521,7 +528,7 @@ function buildAdapterForProvider(
       const key = env.ANTHROPIC_API_KEY?.trim();
       if (!key) return null;
       return {
-        llm: new AnthropicAdapter(key, env.KAIRO_ANTHROPIC_MODEL || 'claude-3-7-sonnet-20250219'),
+        llm: new AnthropicAdapter(key, env.AURX_ANTHROPIC_MODEL || 'claude-3-7-sonnet-20250219'),
         // Anthropic does not offer a native embedding endpoint; fall back to deterministic local embedder
         embedding: new MockEmbeddingAdapter(),
       };
@@ -530,7 +537,7 @@ function buildAdapterForProvider(
       const key = env.GEMINI_API_KEY?.trim();
       if (!key) return null;
       return {
-        llm: new GeminiAdapter(key, env.KAIRO_GEMINI_MODEL || 'gemini-2.5-flash'),
+        llm: new GeminiAdapter(key, env.AURX_GEMINI_MODEL || 'gemini-2.5-flash'),
         embedding: new FallbackEmbeddingAdapter(new GeminiEmbeddingAdapter(key)),
       };
     }
@@ -538,24 +545,24 @@ function buildAdapterForProvider(
       return {
         llm: new OllamaAdapter(
           env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434',
-          env.KAIRO_OLLAMA_MODEL || 'llama3.2'
+          env.AURX_OLLAMA_MODEL || 'llama3.2'
         ),
         embedding: new OllamaEmbeddingAdapter(env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434'),
       };
     case 'nvidia-nim': {
       const key = env.NVIDIA_API_KEY?.trim();
       if (!key) return null;
-      const baseUrl = env.KAIRO_NIM_BASE_URL?.trim() || DEFAULT_NIM_BASE_URL;
+      const baseUrl = env.AURX_NIM_BASE_URL?.trim() || DEFAULT_NIM_BASE_URL;
       return {
         llm: new NvidiaNimLlmAdapter(
           key,
-          env.KAIRO_NIM_MODEL?.trim() || DEFAULT_NIM_MODEL,
+          env.AURX_NIM_MODEL?.trim() || DEFAULT_NIM_MODEL,
           baseUrl
         ),
         embedding: new FallbackEmbeddingAdapter(
           new NvidiaNimEmbeddingAdapter(
             key,
-            env.KAIRO_NIM_EMBED_MODEL?.trim() || DEFAULT_NIM_EMBED_MODEL,
+            env.AURX_NIM_EMBED_MODEL?.trim() || DEFAULT_NIM_EMBED_MODEL,
             baseUrl
           )
         ),
@@ -565,8 +572,8 @@ function buildAdapterForProvider(
 }
 
 export function createProviderResolver(env: ServerEnvConfig = process.env): ProviderResolver {
-  const defaultProvider: ModelProvider = isModelProvider(env.KAIRO_DEFAULT_PROVIDER)
-    ? env.KAIRO_DEFAULT_PROVIDER
+  const defaultProvider: ModelProvider = isModelProvider(env.AURX_DEFAULT_PROVIDER)
+    ? env.AURX_DEFAULT_PROVIDER
     : 'mock';
 
   return (requestedProvider?: ModelProvider): ResolvedProvider => {
@@ -583,10 +590,10 @@ export function createProviderResolver(env: ServerEnvConfig = process.env): Prov
 
     let fallbackLlm: LLMProviderAdapter | undefined;
     if (
-      isModelProvider(env.KAIRO_FALLBACK_PROVIDER) &&
-      env.KAIRO_FALLBACK_PROVIDER !== target
+      isModelProvider(env.AURX_FALLBACK_PROVIDER) &&
+      env.AURX_FALLBACK_PROVIDER !== target
     ) {
-      fallbackLlm = buildAdapterForProvider(env.KAIRO_FALLBACK_PROVIDER, env)?.llm;
+      fallbackLlm = buildAdapterForProvider(env.AURX_FALLBACK_PROVIDER, env)?.llm;
     }
 
     return {

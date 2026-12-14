@@ -4,8 +4,8 @@ import type {
   DocumentParserAdapter,
   EmbeddingAdapter,
   VectorStoreAdapter,
-} from '@kairo/core/adapters';
-import { chunkDocument } from '@kairo/core/rag';
+} from '@aurx/core/adapters';
+import { chunkDocument } from '@aurx/core/rag';
 import {
   ALLOWED_UPLOAD_EXTENSIONS,
   MAX_UPLOAD_SIZE_BYTES,
@@ -14,7 +14,7 @@ import {
   type IngestedDocument,
   type SupportedExtension,
   type UserRole,
-} from '@kairo/core/schema';
+} from '@aurx/core/schema';
 import { AppError } from '../middleware/errorHandler.js';
 
 export interface IngestDocumentInput {

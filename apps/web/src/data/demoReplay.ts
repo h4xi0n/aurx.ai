@@ -1,11 +1,11 @@
 import {
-  KairoApiClient,
-  KairoApiError,
+  AurxApiClient,
+  AurxApiError,
   type ChatStreamRequest,
   type Citation,
   type HealthResponse,
   type SSEEvent,
-} from '@kairo/core';
+} from '@aurx/core';
 
 export interface DemoReplayScenario {
   keywords: string[];
@@ -17,23 +17,43 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
   {
     keywords: ['webhook', 'retry', 'retries', 'backoff'],
     answer:
-      'Kairo configures webhook delivery retries using exponential backoff with jitter (`maxAttempts: 5`, base delay `500 ms`, cap `30 s`) [1]. Failed deliveries with `429` or `5xx` status codes are automatically re-queued, while `4xx` client errors dead-letter immediately to protect downstream quotas [2].',
+      'AURX.AI configures webhook delivery retries using exponential backoff with jitter (`maxAttempts: 5`, base delay `500 ms`, cap `30 s`) [1]. Failed deliveries with `429` or `5xx` status codes are automatically re-queued, while `4xx` client errors dead-letter immediately to protect downstream quotas [2].',
     citations: [
       {
         index: 1,
-        documentId: 'kairo-webhooks-md',
-        title: 'kairo-webhooks.md',
+        documentId: 'aurx-webhooks-md',
+        title: 'webhooks.ts',
         score: 0.94,
         location: 'Section: Retry Policy & Backoff',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/routes/webhooks.ts',
+        startLine: 18,
+        endLine: 44,
+        commitSha: '9f8e7d6c5b4a3210',
+        symbolName: 'createWebhookRoutes',
+        externalUrl: 'https://github.com/aurx-ai/platform/blob/main/apps/server/src/routes/webhooks.ts#L18-L44',
+        epistemicTier: 'verified',
         excerpt:
           'Webhook endpoints support exponential backoff with full jitter: maxAttempts = 5, initialDelayMs = 500, maxDelayMs = 30000. Configure via webhookRetryPolicy in server options.',
       },
       {
         index: 2,
-        documentId: 'kairo-security-md',
-        title: 'kairo-security.md',
+        documentId: 'aurx-security-md',
+        title: 'syncOrchestrator.ts',
         score: 0.87,
         location: 'Section: Delivery Guardrails',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/services/syncOrchestrator.ts',
+        startLine: 92,
+        endLine: 120,
+        commitSha: '9f8e7d6c5b4a3210',
+        symbolName: 'computeBackoffMs',
+        externalUrl: 'https://github.com/aurx-ai/platform/blob/main/apps/server/src/services/syncOrchestrator.ts#L92-L120',
+        epistemicTier: 'evidence_backed',
         excerpt:
           'Transient 429 and 5xx responses trigger automatic retry scheduling; permanent 400/401/403 responses move directly to the dead-letter log with redacted headers.',
       },
@@ -42,23 +62,42 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
   {
     keywords: ['rbac', 'acl', 'security', 'permission', 'key', 'hallucination'],
     answer:
-      'Kairo enforces **pre-retrieval RBAC/ACL filtering** before chunks enter the prompt context, ensuring unauthorized tenant documents are never retrieved or leaked [1]. Provider API keys stay strictly on `apps/server`, and a `minConfidence` gate (`0.25` default) short-circuits low-score queries with `retrieval_empty` instead of hallucinating [2].',
+      'AURX.AI enforces **pre-retrieval RBAC/ACL filtering** before chunks enter the prompt context, ensuring unauthorized tenant documents are never retrieved or leaked [1]. Provider API keys stay strictly on `apps/server`, and a `minConfidence` gate (`0.25` default) short-circuits low-score queries with `retrieval_empty` instead of hallucinating [2].',
     citations: [
       {
         index: 1,
-        documentId: 'kairo-security-md',
-        title: 'kairo-security.md',
+        documentId: 'aurx-security-md',
+        title: 'sqliteHybridStore.ts',
         score: 0.96,
         location: 'Section: Pre-Retrieval ACL & Isolation',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/adapters/sqliteHybridStore.ts',
+        startLine: 210,
+        endLine: 245,
+        commitSha: '4c3d2e1f0a9b8c7d',
+        symbolName: 'queryScoped',
+        externalUrl: 'https://github.com/aurx-ai/platform/blob/main/apps/server/src/adapters/sqliteHybridStore.ts#L210-L245',
+        epistemicTier: 'verified',
         excerpt:
-          'VectorStoreAdapter.query() applies tenant/role metadata filters prior to top-K scoring, and buildGroundedPrompt() wraps untrusted context in escaped XML delimiters.',
+          'VectorStoreAdapter.query() applies tenant/role metadata filters prior to top-K scoring, and buildEngineeringPrompt() wraps untrusted context in escaped XML delimiters.',
       },
       {
         index: 2,
-        documentId: 'kairo-rag-gate-md',
-        title: 'kairo-rag-architecture.md',
+        documentId: 'aurx-rag-gate-md',
+        title: 'ragAgentService.ts',
         score: 0.91,
         location: 'Section: Zero-Hallucination Gate',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/services/ragAgentService.ts',
+        startLine: 112,
+        endLine: 148,
+        commitSha: '4c3d2e1f0a9b8c7d',
+        symbolName: 'streamChat',
+        epistemicTier: 'evidence_backed',
         excerpt:
           'If hybridRetrieve() returns zero chunks above minConfidence, RagAgentService emits retrieval_empty and skips the LLM call completely.',
       },
@@ -67,25 +106,25 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
   {
     keywords: ['sdk', 'react', 'embed', 'web component', 'install', 'quickstart'],
     answer:
-      'Drop Kairo into any React app with `<KairoChat config={...} />` from `@kairo/react`, or into any framework (Vue, Svelte, plain HTML) via `@kairo/embed` using `<kairo-chat>` Shadow DOM isolation [1]. Both share `@kairo/core` for Zod config validation, 60 fps `requestAnimationFrame` streaming, and IndexedDB persistence [2].',
+      'Drop AURX.AI into any React app with `<AurxChat config={...} />` from `@aurx/react`, or into any framework (Vue, Svelte, plain HTML) via `@aurx/embed` using `<aurx-chat>` Shadow DOM isolation [1]. Both share `@aurx/core` for Zod config validation, 60 fps `requestAnimationFrame` streaming, and IndexedDB persistence [2].',
     citations: [
       {
         index: 1,
-        documentId: 'kairo-sdk-guide-md',
-        title: 'kairo-sdk-guide.md',
+        documentId: 'aurx-sdk-guide-md',
+        title: 'aurx-sdk-guide.md',
         score: 0.95,
         location: 'Section: React & Web Component Quickstart',
         excerpt:
-          'Mount <KairoChat config={config} /> in React 18/19 or register <kairo-chat> via @kairo/embed with full ShadowRoot CSS encapsulation.',
+          'Mount <AurxChat config={config} /> in React 18/19 or register <aurx-chat> via @aurx/embed with full ShadowRoot CSS encapsulation.',
       },
       {
         index: 2,
-        documentId: 'kairo-core-arch-md',
-        title: 'kairo-core-architecture.md',
+        documentId: 'aurx-core-arch-md',
+        title: 'aurx-core-architecture.md',
         score: 0.89,
         location: 'Section: Shared Runtime Contracts',
         excerpt:
-          'validateKairoConfig() returns a non-throwing discriminated result and renders <KairoErrorCard /> on invalid configs without crashing the host app.',
+          'validateAurxConfig() returns a non-throwing discriminated result and renders <AurxErrorCard /> on invalid configs without crashing the host app.',
       },
     ],
   },
@@ -94,25 +133,25 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
 const DEFAULT_DEMO_SCENARIO: DemoReplayScenario = {
   keywords: [],
   answer:
-    'Kairo combines **Hybrid Dense + BM25 retrieval** with an adaptive 3-pane desktop and touch-first mobile UI [1]. Every response streams at 60 fps with collapsible agent reasoning steps and clickable inline citations `[1]` backed by your indexed knowledge sources [2].',
+    'AURX.AI combines **Hybrid Dense + BM25 retrieval** with an adaptive 3-pane desktop and touch-first mobile UI [1]. Every response streams at 60 fps with collapsible agent reasoning steps and clickable inline citations `[1]` backed by your indexed knowledge sources [2].',
   citations: [
     {
       index: 1,
-      documentId: 'kairo-overview-md',
-      title: 'kairo-overview.md',
+      documentId: 'aurx-overview-md',
+      title: 'aurx-overview.md',
       score: 0.93,
       location: 'Section: Hybrid RAG & Adaptive UI',
       excerpt:
-        'Kairo pairs hybridRetrieve() (256-dim cosine + BM25 RRF fusion) with useViewportBreakpoint() to render a 3-pane desktop workspace or mobile bottom-sheet inspector.',
+        'AURX.AI pairs hybridRetrieve() (256-dim cosine + BM25 RRF fusion) with useViewportBreakpoint() to render a 3-pane desktop workspace or mobile bottom-sheet inspector.',
     },
     {
       index: 2,
-      documentId: 'kairo-streaming-md',
-      title: 'kairo-streaming.md',
+      documentId: 'aurx-streaming-md',
+      title: 'aurx-streaming.md',
       score: 0.88,
       location: 'Section: 60 fps SSE Streaming',
       excerpt:
-        'useKairoChat batches SSE token deltas via requestAnimationFrame into an aria-live="polite" region and attaches verified [1]..[k] citations.',
+        'useAurxChat batches SSE token deltas via requestAnimationFrame into an aria-live="polite" region and attaches verified [1]..[k] citations.',
     },
   ],
 };
@@ -154,11 +193,11 @@ export interface DemoFallbackApiClientOptions {
 }
 
 /**
- * Wraps KairoApiClient so the marketing playground tries the live backend first
+ * Wraps AurxApiClient so the marketing playground tries the live backend first
  * and seamlessly falls back to deterministic Demo Replay Mode when offline,
  * rate-limited (429), or when the backend server is unreachable.
  */
-export class DemoFallbackApiClient extends KairoApiClient {
+export class DemoFallbackApiClient extends AurxApiClient {
   private forceReplay: boolean;
   private readonly tokenDelayMs: number;
   private readonly onReplayActivated?: (reason: string) => void;
@@ -207,7 +246,7 @@ export class DemoFallbackApiClient extends KairoApiClient {
         throw err;
       }
       const reason =
-        err instanceof KairoApiError && err.status === 429
+        err instanceof AurxApiError && err.status === 429
           ? 'Rate limited (429) — switched to Demo Replay Mode'
           : 'Live server unreachable — running Demo Replay Mode';
       this.onReplayActivated?.(reason);
@@ -227,7 +266,7 @@ export class DemoFallbackApiClient extends KairoApiClient {
       data: {
         stepId: 'demo-retrieval',
         type: 'retrieval',
-        label: 'Searching indexed Kairo corpus (Demo Replay)',
+        label: 'Searching indexed AURX.AI corpus (Demo Replay)',
         status: 'running',
       },
     });

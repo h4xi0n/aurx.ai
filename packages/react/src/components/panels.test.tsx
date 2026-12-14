@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  KairoApiClient,
-  KairoApiError,
+  AurxApiClient,
+  AurxApiError,
   MemoryKeyValueBackend,
   PendingQueue,
   SessionStore,
-} from '@kairo/core';
-import { KairoChat } from './KairoChat.js';
+} from '@aurx/core';
+import { AurxChat } from './AurxChat.js';
 import { KnowledgeSourcesPanel } from './KnowledgeSourcesPanel.js';
 
 describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
@@ -20,7 +20,7 @@ describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
   });
 
   it('shows "Chunking & Embedding..." -> "Indexed (N chunks)" on upload and inline error on rejection', async () => {
-    const client = new KairoApiClient({ fetchImpl: vi.fn() });
+    const client = new AurxApiClient({ fetchImpl: vi.fn() });
     vi.spyOn(client, 'listDocuments').mockResolvedValue({ documents: [] });
 
     let resolveUpload!: (val: { document: any }) => void;
@@ -35,7 +35,7 @@ describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
       <KnowledgeSourcesPanel
         isOpen={true}
         config={{
-          agentName: 'Kairo',
+          agentName: 'Aurx',
           modelProvider: 'mock',
           theme: 'light',
           knowledgeSources: [],
@@ -76,7 +76,7 @@ describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
 
     // Reject server-side EMPTY_PDF_TEXT
     vi.spyOn(client, 'uploadDocument').mockRejectedValueOnce(
-      new KairoApiError(400, 'EMPTY_PDF_TEXT', 'Scanned PDF has no extractable text.')
+      new AurxApiError(400, 'EMPTY_PDF_TEXT', 'Scanned PDF has no extractable text.')
     );
     const pdfFile = new File(['%PDF-1.4'], 'scan.pdf', { type: 'application/pdf' });
     fireEvent.change(fileInput, { target: { files: [pdfFile] } });
@@ -92,7 +92,7 @@ describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
       value: false,
     });
 
-    const client = new KairoApiClient({ fetchImpl: vi.fn() });
+    const client = new AurxApiClient({ fetchImpl: vi.fn() });
     const streamSpy = vi
       .spyOn(client, 'streamChat')
       .mockImplementation(async (_req, opts) => {
@@ -101,9 +101,9 @@ describe('#14 KnowledgeSourcesPanel & OfflineQueueBanner', () => {
       });
 
     render(
-      <KairoChat
+      <AurxChat
         config={{
-          agentName: 'Kairo Offline Test',
+          agentName: 'Aurx Offline Test',
           modelProvider: 'mock',
           theme: 'light',
           knowledgeSources: [],

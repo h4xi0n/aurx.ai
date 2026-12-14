@@ -1,3 +1,5 @@
+import type { DomainPreset } from '../schema/config.js';
+
 export type EmergencyTriageCategory =
   | 'cardiac'
   | 'respiratory'
@@ -62,10 +64,16 @@ const TRIAGE_RULES: Array<{
 
 /**
  * Deterministic pre-LLM emergency/crisis symptom detector.
- * Returns immediate 911 / 988 guidance and suppresses normal RAG when acute
- * medical or self-harm triggers are detected.
+ * Scoped to `domainPreset === 'healthcare'` when `options.domainPreset` is provided,
+ * preventing false positives on engineering terms like `"kill process"` or `"overdose"`.
  */
-export function detectEmergencyTriage(input: string): EmergencyTriageResult {
+export function detectEmergencyTriage(
+  input: string,
+  options?: { domainPreset?: DomainPreset }
+): EmergencyTriageResult {
+  if (options?.domainPreset && options.domainPreset !== 'healthcare') {
+    return { isEmergency: false, matchedTriggers: [] };
+  }
   if (!input || !input.trim()) {
     return { isEmergency: false, matchedTriggers: [] };
   }

@@ -1,4 +1,4 @@
-import type { ThemeMode } from '@kairo/core';
+import type { ThemeMode } from '@aurx/core';
 
 export interface ChatHeaderProps {
   agentName: string;
@@ -20,26 +20,26 @@ export function ChatHeader({
   onCycleTheme,
 }: ChatHeaderProps) {
   return (
-    <header className="kairo-header">
-      <div className="kairo-header-title-group">
+    <header className="aurx-header">
+      <div className="aurx-header-title-group">
         <button
           type="button"
-          className="kairo-btn kairo-btn--ghost kairo-touch-target"
+          className="aurx-btn aurx-btn--ghost aurx-touch-target"
           onClick={onToggleSidebar}
           aria-label="Toggle chat history"
         >
           ☰
         </button>
-        <h2 className="kairo-header-title">{agentName}</h2>
-        <span className="kairo-badge" aria-label={`Model provider ${provider}`}>
+        <h2 className="aurx-header-title">{agentName}</h2>
+        <span className="aurx-badge" aria-label={`Model provider ${provider}`}>
           {provider}
         </span>
       </div>
 
-      <div className="kairo-header-actions">
+      <div className="aurx-header-actions">
         <button
           type="button"
-          className="kairo-btn kairo-touch-target"
+          className="aurx-btn aurx-touch-target"
           onClick={onOpenSources}
           aria-label="Knowledge Sources"
         >
@@ -47,7 +47,7 @@ export function ChatHeader({
         </button>
         <button
           type="button"
-          className="kairo-btn kairo-touch-target"
+          className="aurx-btn aurx-touch-target"
           onClick={onCycleTheme}
           aria-label={`Switch theme (current: ${theme})`}
         >

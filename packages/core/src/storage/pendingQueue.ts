@@ -8,7 +8,7 @@ import {
 } from './sessionStore.js';
 
 /**
- * Persistent offline prompt queue backed by IndexedDB (`kairo-db`), with automatic
+ * Persistent offline prompt queue backed by IndexedDB (`aurx-db`), with automatic
  * fallback to `localStorage` and in-memory storage.
  */
 export class PendingQueue {
@@ -25,7 +25,7 @@ export class PendingQueue {
       this.options = backendOrOptions;
       this.backend = resolveStorageBackend<PendingPrompt>(
         PENDING_QUEUE_STORE_NAME,
-        'kairo:pendingQueue',
+        'aurx:pendingQueue',
         backendOrOptions
       );
     }
@@ -44,7 +44,7 @@ export class PendingQueue {
       if (this.backend.kind === 'indexeddb') {
         this.backend = resolveStorageBackend<PendingPrompt>(
           PENDING_QUEUE_STORE_NAME,
-          'kairo:pendingQueue',
+          'aurx:pendingQueue',
           { indexedDB: null, localStorage: this.options?.localStorage }
         );
         try {

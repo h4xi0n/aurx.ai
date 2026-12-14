@@ -1,7 +1,7 @@
 import type { ErrorHandler } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { ZodError } from 'zod';
-import { redactSecrets } from '@kairo/core/security';
+import { redactSecrets } from '@aurx/core/security';
 
 export class AppError extends Error {
   readonly status: ContentfulStatusCode;
@@ -47,7 +47,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
   }
 
   const safeMessage = err instanceof Error ? redactSecrets(err.message) : 'Unknown error';
-  console.error(`[kairo-server] Unhandled error: ${safeMessage}`);
+  console.error(`[aurx-server] Unhandled error: ${safeMessage}`);
 
   return c.json(
     {

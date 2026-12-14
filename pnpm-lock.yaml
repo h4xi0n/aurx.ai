@@ -20,12 +20,12 @@ importers:
 
   apps/server:
     dependencies:
+      '@aurx/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@hono/node-server':
         specifier: ^1.13.7
         version: 1.19.19(hono@4.13.24)
-      '@kairo/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       hono:
         specifier: ^4.6.14
         version: 4.13.24
@@ -51,10 +51,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@kairo/core':
+      '@aurx/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@kairo/react':
+      '@aurx/react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -110,10 +110,10 @@ importers:
 
   packages/embed:
     dependencies:
-      '@kairo/core':
+      '@aurx/core':
         specifier: workspace:*
         version: link:../core
-      '@kairo/react':
+      '@aurx/react':
         specifier: workspace:*
         version: link:../react
     devDependencies:
@@ -150,7 +150,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@kairo/core':
+      '@aurx/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

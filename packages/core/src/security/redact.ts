@@ -1,3 +1,5 @@
+import type { DomainPreset } from '../schema/config.js';
+
 const SECRET_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
   // OpenAI / Anthropic style keys (e.g., sk-..., sk-proj-..., sk-ant-...)
   { pattern: /\bsk-[A-Za-z0-9_-]{8,}\b/g, replacement: '[REDACTED]' },
@@ -58,8 +60,15 @@ export function redactSecrets(input: string): string {
 /**
  * Redacts Protected Health Information (PHI) — SSN, MRN, phone, email, and labeled DOB —
  * before embedding, LLM prompting, or application logging.
+ * When `options.domainPreset` is provided and not `'healthcare'`, returns input unchanged.
  */
-export function redactPhi(input: string): string {
+export function redactPhi(
+  input: string,
+  options?: { domainPreset?: DomainPreset }
+): string {
+  if (options?.domainPreset && options.domainPreset !== 'healthcare') {
+    return input;
+  }
   if (!input) return input;
   let result = input;
   for (const { pattern, replacement } of PHI_PATTERNS) {

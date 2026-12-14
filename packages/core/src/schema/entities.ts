@@ -16,6 +16,14 @@ export const AgentStepSchema = z.object({
 });
 export type AgentStep = z.infer<typeof AgentStepSchema>;
 
+export const EpistemicTierSchema = z.enum([
+  'verified',
+  'evidence_backed',
+  'inference',
+  'unknown',
+]);
+export type EpistemicTier = z.infer<typeof EpistemicTierSchema>;
+
 export const CitationSchema = z.object({
   index: z.number().int().min(1),
   documentId: z.string().min(1),
@@ -23,6 +31,16 @@ export const CitationSchema = z.object({
   score: z.number().min(0).max(1),
   excerpt: z.string(),
   location: z.string().optional(),
+  sourceProvider: z.string().min(1).optional(),
+  repoFullName: z.string().min(1).optional(),
+  branch: z.string().min(1).optional(),
+  filePath: z.string().min(1).optional(),
+  startLine: z.number().int().min(1).optional(),
+  endLine: z.number().int().min(1).optional(),
+  commitSha: z.string().min(1).optional(),
+  externalUrl: z.string().min(1).optional(),
+  symbolName: z.string().min(1).optional(),
+  epistemicTier: EpistemicTierSchema.optional(),
 });
 export type Citation = z.infer<typeof CitationSchema>;
 
@@ -87,6 +105,21 @@ export function resolveAllowedRoles(
   return [...DEFAULT_ALLOWED_ROLES_BY_VISIBILITY[visibility ?? 'public']];
 }
 
+export const DocumentLifecycleStatusSchema = z.enum(['active', 'deleted', 'superseded']);
+export type DocumentLifecycleStatus = z.infer<typeof DocumentLifecycleStatusSchema>;
+
+export const SymbolKindSchema = z.enum([
+  'function',
+  'class',
+  'method',
+  'interface',
+  'type',
+  'route',
+  'config',
+  'doc',
+]);
+export type SymbolKind = z.infer<typeof SymbolKindSchema>;
+
 export const IngestedDocumentSchema = z.object({
   id: z.string().min(1),
   filename: z.string().min(1),
@@ -98,6 +131,19 @@ export const IngestedDocumentSchema = z.object({
   indexedAt: z.number().nonnegative().optional(),
   visibility: DocumentVisibilitySchema.optional(),
   allowedRoles: z.array(UserRoleSchema).optional(),
+  organizationId: z.string().min(1).optional(),
+  projectId: z.string().min(1).optional(),
+  sourceId: z.string().min(1).optional(),
+  externalPath: z.string().min(1).optional(),
+  contentHash: z.string().min(1).optional(),
+  revision: z.string().min(1).optional(),
+  previousRevision: z.string().min(1).optional(),
+  lifecycleStatus: DocumentLifecycleStatusSchema.optional(),
+  sourceProvider: z.string().min(1).optional(),
+  repoFullName: z.string().min(1).optional(),
+  branch: z.string().min(1).optional(),
+  externalUrl: z.string().min(1).optional(),
+  language: z.string().min(1).optional(),
 });
 export type IngestedDocument = z.infer<typeof IngestedDocumentSchema>;
 
@@ -120,5 +166,24 @@ export const DocumentChunkSchema = z.object({
   embedding: z.array(z.number()).optional(),
   visibility: DocumentVisibilitySchema.optional(),
   allowedRoles: z.array(UserRoleSchema).optional(),
+  organizationId: z.string().min(1).optional(),
+  projectId: z.string().min(1).optional(),
+  sourceId: z.string().min(1).optional(),
+  externalPath: z.string().min(1).optional(),
+  contentHash: z.string().min(1).optional(),
+  revision: z.string().min(1).optional(),
+  status: DocumentLifecycleStatusSchema.optional(),
+  language: z.string().min(1).optional(),
+  symbolName: z.string().min(1).optional(),
+  symbolKind: SymbolKindSchema.optional(),
+  startLine: z.number().int().min(1).optional(),
+  endLine: z.number().int().min(1).optional(),
+  imports: z.array(z.string()).optional(),
+  exports: z.array(z.string()).optional(),
+  sourceProvider: z.string().min(1).optional(),
+  repoFullName: z.string().min(1).optional(),
+  branch: z.string().min(1).optional(),
+  commitSha: z.string().min(1).optional(),
+  externalUrl: z.string().min(1).optional(),
 });
 export type DocumentChunk = z.infer<typeof DocumentChunkSchema>;

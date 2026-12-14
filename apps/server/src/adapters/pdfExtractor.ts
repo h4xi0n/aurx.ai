@@ -1,5 +1,5 @@
 import { extname } from 'node:path';
-import type { DocumentParserAdapter } from '@kairo/core/adapters';
+import type { DocumentParserAdapter } from '@aurx/core/adapters';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { AppError } from '../middleware/errorHandler.js';
 

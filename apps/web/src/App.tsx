@@ -1,29 +1,66 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { KairoTelemetryEvent, ModelProvider, ThemeMode } from '@kairo/core';
+import type { AurxTelemetryEvent, ModelProvider, ThemeMode } from '@aurx/core';
 import { Navbar } from './components/Navbar.js';
 import { Hero } from './components/Hero.js';
+import { StorySection } from './components/StorySection.js';
+import { ProcessSection } from './components/ProcessSection.js';
 import { FeatureGrid } from './components/FeatureGrid.js';
-import { LiveDemoSection } from './components/LiveDemoSection.js';
 import { QuickstartSection } from './components/QuickstartSection.js';
 import { Footer } from './components/Footer.js';
+import { FloatingChatWidget } from './components/FloatingChatWidget.js';
+import { PricingSection } from './components/PricingSection.js';
 import { DemoFallbackApiClient } from './data/demoReplay.js';
 import { getStoredQuickstartTab, type QuickstartPlatform } from './data/snippets.js';
+import { WorkspaceShell } from './workspace/WorkspaceShell.js';
+import type { PlatformApiClient } from './api/platformClient.js';
 
+/** Props for {@link App}. */
 export interface AppProps {
-  onTelemetry?: (event: KairoTelemetryEvent) => void;
+  onTelemetry?: (event: AurxTelemetryEvent) => void;
+  initialPath?: string;
+  platformClient?: PlatformApiClient;
 }
 
-export function App({ onTelemetry }: AppProps) {
-  const [theme, setTheme] = useState<Exclude<ThemeMode, 'system'>>('dark');
+/**
+ * Root AURX.AI dual-surface application:
+ * - `/` public marketing showcase + interactive {@link FloatingChatWidget}
+ * - `/app/*` Engineering Intelligence Platform workspace
+ */
+export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
+  const [pathname, setPathname] = useState<string>(() => {
+    if (initialPath) return initialPath;
+    if (typeof window !== 'undefined') return window.location.pathname || '/';
+    return '/';
+  });
+  const [theme, setTheme] = useState<Exclude<ThemeMode, 'system'>>('light');
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [modelProvider, setModelProvider] = useState<ModelProvider>('mock');
   const [replayActive, setReplayActive] = useState<boolean>(false);
   const [replayReason, setReplayReason] = useState<string | null>(null);
   const [forceReplay, setForceReplay] = useState<boolean>(false);
+  const [chatOpen, setChatOpen] = useState<boolean>(false);
+  const [chatExpanded, setChatExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setPathname(window.location.pathname || '/');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigate = useCallback((nextPath: string) => {
+    setPathname(nextPath);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+      window.scrollTo?.(0, 0);
+    }
+  }, []);
 
   const apiClient = useMemo(
     () =>
@@ -50,7 +87,7 @@ export function App({ onTelemetry }: AppProps) {
   }, [apiClient]);
 
   const handleToggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
   const handleToggleForceReplay = useCallback(() => {
@@ -72,7 +109,7 @@ export function App({ onTelemetry }: AppProps) {
           ? 'mobile'
           : 'desktop';
       onTelemetry?.({
-        type: 'kairo_marketing_cta_clicked',
+        type: 'aurx_marketing_cta_clicked',
         cta_id: ctaId,
         framework_tab: frameworkTab ?? getStoredQuickstartTab(),
         viewport,
@@ -84,32 +121,70 @@ export function App({ onTelemetry }: AppProps) {
   const activeProvider: ModelProvider =
     backendOnline && !replayActive && !forceReplay ? modelProvider : 'mock';
 
+  const isWorkspaceRoute = pathname === '/app' || pathname.startsWith('/app/');
+
+  if (isWorkspaceRoute) {
+    return (
+      <WorkspaceShell
+        pathname={pathname}
+        theme={theme}
+        apiClient={apiClient}
+        platformClient={platformClient}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  const isBackgroundInert = chatOpen && chatExpanded;
+
   return (
-    <div className="landing-shell" data-theme={theme} data-testid="kairo-landing-root">
-      <a href="#main-content" className="landing-skip-link">
-        Skip to main content
-      </a>
-      <Navbar theme={theme} onToggleTheme={handleToggleTheme} />
-      <main id="main-content">
-        <Hero
-          backendOnline={backendOnline}
-          onCtaClick={(id) => handleCtaClick(id)}
-          onTelemetry={onTelemetry}
-        />
-        <FeatureGrid />
-        <LiveDemoSection
+    <div className="landing-shell" data-theme={theme} data-testid="aurx-landing-root">
+      <div
+        data-testid="landing-background-content"
+        inert={isBackgroundInert || undefined}
+        aria-hidden={isBackgroundInert ? true : undefined}
+      >
+        <a href="#main-content" className="landing-skip-link">
+          Skip to main content
+        </a>
+        <Navbar
           theme={theme}
-          apiClient={apiClient}
-          modelProvider={activeProvider}
-          replayActive={replayActive}
-          replayReason={replayReason}
-          forceReplay={forceReplay}
-          onToggleForceReplay={handleToggleForceReplay}
-          onTelemetry={onTelemetry}
+          onToggleTheme={handleToggleTheme}
+          onOpenChat={() => setChatOpen(true)}
+          onNavigate={navigate}
         />
-        <QuickstartSection onCtaClick={handleCtaClick} />
-      </main>
-      <Footer />
+        <main id="main-content">
+          <Hero
+            backendOnline={backendOnline}
+            theme={theme}
+            onOpenChat={() => setChatOpen(true)}
+            onCtaClick={(id) => handleCtaClick(id)}
+            onTelemetry={onTelemetry}
+            onNavigate={navigate}
+          />
+          <StorySection />
+          <ProcessSection />
+          <FeatureGrid />
+          <PricingSection onNavigate={navigate} onCtaClick={(id) => handleCtaClick(id)} />
+          <QuickstartSection onCtaClick={handleCtaClick} />
+        </main>
+        <Footer onOpenChat={() => setChatOpen(true)} />
+      </div>
+      <FloatingChatWidget
+        isOpen={chatOpen}
+        onOpenChange={setChatOpen}
+        theme={theme}
+        apiClient={apiClient}
+        modelProvider={activeProvider}
+        backendOnline={backendOnline}
+        replayActive={replayActive}
+        replayReason={replayReason}
+        forceReplay={forceReplay}
+        onToggleForceReplay={handleToggleForceReplay}
+        onExpandedChange={setChatExpanded}
+        onTelemetry={onTelemetry}
+      />
     </div>
   );
 }

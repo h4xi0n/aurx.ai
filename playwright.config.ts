@@ -22,14 +22,14 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'pnpm.cmd --filter @kairo/server dev',
+      command: 'pnpm.cmd --filter @aurx/server dev',
       url: 'http://127.0.0.1:8787/api/v1/health',
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
     },
     {
       name: 'web',
-      command: 'pnpm.cmd --filter @kairo/web dev --port 5173 --host 127.0.0.1',
+      command: 'pnpm.cmd --filter @aurx/web dev --port 5173 --host 127.0.0.1',
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,

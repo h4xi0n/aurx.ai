@@ -1,29 +1,48 @@
 services:
-  kairo-server:
+  aurx-server:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: kairo-server
+      dockerfile: Dockerfile.server
+    container_name: aurx-server
     restart: unless-stopped
     ports:
-      - "${PORT:-8787}:8787"
+      - "127.0.0.1:${PORT:-8787}:8787"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       PORT: "8787"
-      KAIRO_DEFAULT_PROVIDER: "${KAIRO_DEFAULT_PROVIDER:-mock}"
-      KAIRO_FALLBACK_PROVIDER: "${KAIRO_FALLBACK_PROVIDER:-}"
-      KAIRO_DOMAIN_PRESET: "${KAIRO_DOMAIN_PRESET:-healthcare}"
-      KAIRO_STORE_PATH: "/data/kairo-store.json"
-      KAIRO_CORS_ORIGINS: "${KAIRO_CORS_ORIGINS:-}"
-      KAIRO_STAFF_TOKEN: "${KAIRO_STAFF_TOKEN:-}"
-      KAIRO_ADMIN_TOKEN: "${KAIRO_ADMIN_TOKEN:-}"
+      AURX_DEFAULT_PROVIDER: "${AURX_DEFAULT_PROVIDER:-mock}"
+      AURX_FALLBACK_PROVIDER: "${AURX_FALLBACK_PROVIDER:-}"
+      AURX_DOMAIN_PRESET: "${AURX_DOMAIN_PRESET:-engineering}"
+      AURX_STORAGE_DRIVER: "${AURX_STORAGE_DRIVER:-sqlite}"
+      AURX_SQLITE_PATH: "${AURX_SQLITE_PATH:-/data/aurx.db}"
+      AURX_STORE_PATH: "/data/aurx-store.json"
+      # Required in production (NODE_ENV=production): set strong secrets in .env or host environment
+      AURX_ENCRYPTION_KEY: "${AURX_ENCRYPTION_KEY}"
+      AURX_PLAN_TIER: "${AURX_PLAN_TIER:-developer}"
+      AURX_GITHUB_WEBHOOK_SECRET: "${AURX_GITHUB_WEBHOOK_SECRET:-}"
+      AURX_GOOGLE_CLIENT_ID: "${AURX_GOOGLE_CLIENT_ID:-}"
+      AURX_GOOGLE_CLIENT_SECRET: "${AURX_GOOGLE_CLIENT_SECRET:-}"
+      AURX_CORS_ORIGINS: "${AURX_CORS_ORIGINS:-}"
+      # Required in production unless AURX_ALLOW_INSECURE_DEV_AUTH=true or API keys are provisioned
+      AURX_STAFF_TOKEN: "${AURX_STAFF_TOKEN}"
+      AURX_ADMIN_TOKEN: "${AURX_ADMIN_TOKEN}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
-      KAIRO_OPENAI_MODEL: "${KAIRO_OPENAI_MODEL:-gpt-4o-mini}"
+      AURX_OPENAI_MODEL: "${AURX_OPENAI_MODEL:-gpt-4o-mini}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
-      KAIRO_ANTHROPIC_MODEL: "${KAIRO_ANTHROPIC_MODEL:-claude-3-7-sonnet-20250219}"
+      AURX_ANTHROPIC_MODEL: "${AURX_ANTHROPIC_MODEL:-claude-3-7-sonnet-20250219}"
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
-      KAIRO_GEMINI_MODEL: "${KAIRO_GEMINI_MODEL:-gemini-2.5-flash}"
+      AURX_GEMINI_MODEL: "${AURX_GEMINI_MODEL:-gemini-2.5-flash}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://127.0.0.1:11434}"
+      AURX_OLLAMA_MODEL: "${AURX_OLLAMA_MODEL:-llama3.2}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
+      AURX_NIM_BASE_URL: "${AURX_NIM_BASE_URL:-https://integrate.api.nvidia.com/v1}"
+      AURX_NIM_MODEL: "${AURX_NIM_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}"
+      AURX_NIM_EMBED_MODEL: "${AURX_NIM_EMBED_MODEL:-nvidia/nemotron-3.5-embed-1b}"
     volumes:
-      - kairo_data:/data
+      - aurx_data:/data
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8787/api/v1/health"]
       interval: 30s
@@ -31,6 +50,28 @@ services:
       retries: 3
       start_period: 10s
 
+  aurx-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    container_name: aurx-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:8080"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      aurx-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
 volumes:
-  kairo_data:
+  aurx_data:
     driver: local

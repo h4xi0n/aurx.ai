@@ -1,5 +1,5 @@
 {
-  "name": "@kairo/embed",
+  "name": "@aurx/embed",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,17 +11,17 @@
       "default": "./dist/index.js"
     },
     "./bundle": {
-      "default": "./dist/kairo-embed.iife.js"
+      "default": "./dist/aurx-embed.iife.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --format=iife --global-name=KairoEmbed --outfile=dist/kairo-embed.iife.js --minify",
+    "build": "tsc -p tsconfig.json && esbuild src/index.ts --bundle --format=iife --global-name=AurxEmbed --outfile=dist/aurx-embed.iife.js --minify",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@kairo/core": "workspace:*",
-    "@kairo/react": "workspace:*"
+    "@aurx/core": "workspace:*",
+    "@aurx/react": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.3.1 || ^19.0.0",

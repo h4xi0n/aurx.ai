@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KairoApiClient } from '../client/kairoClient.js';
+import { AurxApiClient } from '../client/aurxClient.js';
 import { parseSSEStream } from '../client/sseParser.js';
 import type { SSEEvent } from '../schema/api.js';
 
@@ -15,7 +15,7 @@ function createChunkedStream(chunks: string[]): ReadableStream<Uint8Array> {
   });
 }
 
-describe('sseParser & KairoApiClient (#8)', () => {
+describe('sseParser & AurxApiClient (#8)', () => {
   it('parses split-chunk SSE frames across all protocol event types', async () => {
     const stream = createChunkedStream([
       'event: step\ndata: {"stepId":"1","type":"retrieval","label":"Searching',
@@ -56,7 +56,7 @@ describe('sseParser & KairoApiClient (#8)', () => {
       return Promise.resolve(new Response(stream, { status: 200 }));
     };
 
-    const client = new KairoApiClient({
+    const client = new AurxApiClient({
       apiBaseUrl: 'http://localhost:3001/api/v1',
       fetchImpl: mockFetch,
     });
