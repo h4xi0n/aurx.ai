@@ -1,6 +1,6 @@
 <div align="center">
 
-![Aurx Hero Banner](docs/images/aurx-banner.jpg)
+![Aurx Hero Banner](docs/images/kairo-banner.jpg)
 
 # AURX.AI
 
@@ -25,7 +25,7 @@
 
 ## Live Showcase Preview
 
-![Aurx Live Preview](docs/images/aurx-live-preview.png)
+![Aurx Live Preview](docs/images/kairo-live-preview.png)
 
 > *Adaptive 3-pane desktop workspace, collapsible session history, real-time SSE streaming with step telemetry, and interactive source-citation inspection — with automatic single-column mobile/PWA fallback and offline replay.*
 
@@ -91,22 +91,20 @@ On viewports `>= 1024px`, `<AurxChat />` renders the 3-pane workspace with a col
 import '@aurx/react/styles.css';
 import { AurxChat } from '@aurx/react';
 
+const supportConfig = {
+  agentName: 'Aurx',
+  apiBaseUrl: '/api/v1',
+  modelProvider: 'openai',
+  theme: 'dark',
+  domainPreset: 'healthcare',
+  knowledgeSources: [
+    { id: 'docs', title: 'Product Docs', type: 'document' },
+  ],
+  starterPrompts: ['How do I configure webhook retries?'],
+};
+
 export function SupportAssistant() {
-  return (
-    <AurxChat
-      config={{
-        agentName: 'Aurx',
-        apiBaseUrl: '/api/v1',
-        modelProvider: 'openai',
-        theme: 'dark',
-        domainPreset: 'healthcare',
-        knowledgeSources: [
-          { id: 'docs', title: 'Product Docs', type: 'document' },
-        ],
-        starterPrompts: ['How do I configure webhook retries?'],
-      }}
-    />
-  );
+  return <AurxChat config={supportConfig} />;
 }
 ```
 
@@ -119,20 +117,21 @@ import '@aurx/react/styles.css';
 import { AurxChat } from '@aurx/react';
 
 // Pair with <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+const mainStyle = { height: '100dvh' };
+const mobileConfig = {
+  agentName: 'Aurx Mobile',
+  apiBaseUrl: 'https://api.yourapp.com/api/v1',
+  modelProvider: 'anthropic',
+  theme: 'system',
+  knowledgeSources: [
+    { id: 'kb', title: 'Field Manual', type: 'document' },
+  ],
+};
+
 export function MobileChatShell() {
   return (
-    <main style={{ height: '100dvh' }}>
-      <AurxChat
-        config={{
-          agentName: 'Aurx Mobile',
-          apiBaseUrl: 'https://api.yourapp.com/api/v1',
-          modelProvider: 'anthropic',
-          theme: 'system',
-          knowledgeSources: [
-            { id: 'kb', title: 'Field Manual', type: 'document' },
-          ],
-        }}
-      />
+    <main style={mainStyle}>
+      <AurxChat config={mobileConfig} />
     </main>
   );
 }
