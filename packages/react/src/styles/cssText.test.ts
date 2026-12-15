@@ -28,5 +28,11 @@ describe('cssText parity', () => {
   it('includes flex-safe textarea sizing and scroll containment in AURX_ALL_CSS', () => {
     expect(AURX_ALL_CSS).toContain('min-width: 0;');
     expect(AURX_ALL_CSS).toContain('overscroll-behavior-y: contain;');
+    expect(AURX_ALL_CSS).toContain('resize: none;');
+    expect(AURX_ALL_CSS).toContain('flex-shrink: 0;');
+    expect(AURX_ALL_CSS).toContain('min-height: 0;');
+    expect(AURX_TOKENS_CSS).toContain('--aurx-border: #71717a;');
+    expect(AURX_STYLES_CSS).toContain(".aurx-root[data-viewport='mobile'] .aurx-header");
+    expect(AURX_STYLES_CSS).toContain('flex-wrap: wrap;');
   });
 });

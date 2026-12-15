@@ -182,6 +182,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: 8px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--aurx-border-subtle);
@@ -198,6 +199,7 @@
 
 .aurx-header-title {
   margin: 0;
+  min-width: 0;
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -237,6 +239,7 @@
 .aurx-header-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
 }
 
@@ -245,6 +248,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: 12px;
   padding: 8px 16px;
   background: var(--aurx-warning-soft);
@@ -256,7 +260,7 @@
 
 /* Message stream */
 .aurx-messages {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -440,6 +444,7 @@
 
 /* Composer */
 .aurx-composer {
+  flex-shrink: 0;
   padding: 12px 16px;
   border-top: 1px solid var(--aurx-border-subtle);
   background: var(--aurx-surface);
@@ -450,24 +455,31 @@
   margin: 0 auto;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
+}
+
+.aurx-composer .aurx-btn {
+  min-height: 44px;
 }
 
 .aurx-textarea {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 48px;
-  max-height: 160px;
-  resize: vertical;
+  min-height: 44px;
+  max-height: 140px;
+  resize: none;
+  overflow-y: hidden;
   overscroll-behavior-y: contain;
-  padding: 12px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--aurx-border) transparent;
+  padding: 10px 14px;
   border-radius: var(--aurx-radius-md);
   border: 1px solid var(--aurx-border);
   background: var(--aurx-bg);
   color: var(--aurx-text);
   font-family: inherit;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+  font-size: 0.875rem;
+  line-height: 1.45;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -749,6 +761,68 @@
   color: var(--aurx-accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Compact / mobile viewport refinements */
+.aurx-root[data-viewport='mobile'] {
+  min-height: 0;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-header {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  gap: 6px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-header-title-group {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-header-title {
+  font-size: 0.9375rem;
+  min-width: 0;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 0.6875rem;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-header-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-header .aurx-btn {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-messages {
+  padding: 14px 12px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-messages-inner {
+  gap: 12px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-welcome {
+  padding: 14px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-bubble {
+  padding: 10px 14px;
+}
+
+.aurx-root[data-viewport='mobile'] .aurx-composer {
+  padding: 10px 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

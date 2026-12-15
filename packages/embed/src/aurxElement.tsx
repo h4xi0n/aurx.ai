@@ -18,18 +18,22 @@ const OBSERVED_ATTRIBUTES = [
   'model-provider',
   'welcome-message',
   'compact',
+  'hide-header',
 ] as const;
 
+// Reset .aurx-root min-height so embedded containers control height via the host element
 const HOST_LAYOUT_CSS = `:host { display: block; width: 100%; height: 100%; }
-.aurx-shadow-mount { width: 100%; height: 100%; }`;
+.aurx-shadow-mount { width: 100%; height: 100%; }
+.aurx-shadow-mount .aurx-root { min-height: 0; }`;
 
 /**
  * Framework-agnostic `<aurx-chat>` Custom Element rendering {@link AurxChat}
  * inside an isolated Shadow DOM root with bundled `@aurx/react` styles.
  *
  * Observed attributes: `endpoint`, `theme`, `title`, `domain-preset`, `audience`,
- * `auth-token`, `agent-name`, `model-provider`, `welcome-message`, and `compact`
- * (enabled whenever present and not `"false"`).
+ * `auth-token`, `agent-name`, `model-provider`, `welcome-message`, `compact`,
+ * and `hide-header` (boolean attributes `compact` and `hide-header` are enabled
+ * whenever present and not `"false"`).
  */
 export class AurxChatElement extends BaseHTMLElement {
   static get observedAttributes(): readonly string[] {
@@ -210,11 +214,14 @@ export class AurxChatElement extends BaseHTMLElement {
 
     const compact =
       this.hasAttribute('compact') && this.getAttribute('compact') !== 'false';
+    const hideHeader =
+      this.hasAttribute('hide-header') && this.getAttribute('hide-header') !== 'false';
 
     this._reactRoot.render(
       <AurxChat
         config={this.resolveConfig()}
         compact={compact}
+        hideHeader={hideHeader}
         apiClient={this._apiClient}
         sessionStore={this._sessionStore}
         pendingQueue={this._pendingQueue}

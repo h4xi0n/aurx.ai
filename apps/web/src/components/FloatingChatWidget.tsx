@@ -71,12 +71,14 @@ export function FloatingChatWidget({
   const [isPillPaused, setIsPillPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [initialPrompt, setInitialPrompt] = useState<string | undefined>(undefined);
+  const [restoredDraft, setRestoredDraft] = useState<string | undefined>(undefined);
 
   const fabButtonRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const triggerElementRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const draftRef = useRef('');
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -133,6 +135,8 @@ export function FloatingChatWidget({
       wasOpenRef.current = false;
       setIsExpanded(false);
       setInitialPrompt(undefined);
+      // Preserve unsent draft across widget close/reopen since AurxChat unmounts when closed
+      setRestoredDraft(draftRef.current || undefined);
       const returnTarget = triggerElementRef.current;
       triggerElementRef.current = null;
       if (returnTarget && returnTarget.isConnected) {
@@ -151,6 +155,11 @@ export function FloatingChatWidget({
       if (event.key !== 'Tab') return;
       const dialog = dialogRef.current;
       if (!dialog) return;
+
+      // Yield Tab trapping to inner AurxChat modals (e.g., KnowledgeSourcesPanel)
+      if (dialog.querySelector('.floating-chat-body [role="dialog"]')) {
+        return;
+      }
 
       const focusables = getFocusableElements(dialog);
       if (focusables.length === 0) {
@@ -477,7 +486,14 @@ export function FloatingChatWidget({
               <AurxChat
                 config={chatConfig}
                 compact={!isExpanded}
-                initialPrompt={initialPrompt}
+                hideHeader={!isExpanded}
+                initialPrompt={initialPrompt ?? restoredDraft}
+                onDraftChange={(nextDraft) => {
+                  draftRef.current = nextDraft;
+                  if (!nextDraft && restoredDraft) {
+                    setRestoredDraft(undefined);
+                  }
+                }}
                 apiClient={apiClient}
               />
             </div>

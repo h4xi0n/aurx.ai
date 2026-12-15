@@ -35,8 +35,12 @@ export interface AurxChatProps {
   className?: string;
   /** Forces the compact mobile-width layout (`370px`, `mobile` breakpoint) regardless of host container width. */
   compact?: boolean;
+  /** Hides the built-in `<ChatHeader />` when embedded inside a host shell with its own title bar. */
+  hideHeader?: boolean;
   /** Pre-fills the composer draft when mounted or when the prompt changes. */
   initialPrompt?: string;
+  /** Notifies host when the active composer draft changes (user input, session switch, or cleared on send). */
+  onDraftChange?: (draft: string) => void;
   apiClient?: AurxApiClient;
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
@@ -78,7 +82,9 @@ interface ValidatedAurxChatProps {
   config: AurxConfig;
   className?: string;
   compact?: boolean;
+  hideHeader?: boolean;
   initialPrompt?: string;
+  onDraftChange?: (draft: string) => void;
   apiClient?: AurxApiClient;
   sessionStore?: SessionStore;
   pendingQueue?: PendingQueue;
@@ -90,7 +96,9 @@ function ValidatedAurxChat({
   config,
   className,
   compact,
+  hideHeader,
   initialPrompt,
+  onDraftChange,
   apiClient: injectedClient,
   sessionStore,
   pendingQueue,
@@ -147,9 +155,10 @@ function ValidatedAurxChat({
     viewport: viewport.telemetryViewport,
   });
 
+  // Capture phase lets CitationInspector consume Escape before outer host modal listeners
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && selectedCitation && viewport.isDesktop) {
+      if (event.key === 'Escape' && selectedCitation) {
         event.preventDefault();
         event.stopPropagation();
         setSelectedCitation(null);
@@ -157,7 +166,7 @@ function ValidatedAurxChat({
     };
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
-  }, [selectedCitation, viewport.isDesktop]);
+  }, [selectedCitation]);
 
   const handleOpenCitation = (citation: Citation) => {
     setSelectedCitation(citation);
@@ -198,15 +207,17 @@ function ValidatedAurxChat({
         />
 
         <div className="aurx-main">
-          <ChatHeader
-            agentName={config.agentName}
-            provider={config.modelProvider}
-            theme={theme}
-            sourcesCount={config.knowledgeSources.length}
-            onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-            onOpenSources={() => setSourcesOpen(true)}
-            onCycleTheme={handleCycleTheme}
-          />
+          {!hideHeader ? (
+            <ChatHeader
+              agentName={config.agentName}
+              provider={config.modelProvider}
+              theme={theme}
+              sourcesCount={config.knowledgeSources.length}
+              onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+              onOpenSources={() => setSourcesOpen(true)}
+              onCycleTheme={handleCycleTheme}
+            />
+          ) : null}
 
           <OfflineQueueBanner
             isOffline={chat.isOffline}
@@ -227,6 +238,7 @@ function ValidatedAurxChat({
             uiState={chat.uiState}
             sessionId={session.activeSessionId}
             initialPrompt={initialPrompt}
+            onDraftChange={onDraftChange}
             onSend={(prompt) => void chat.sendMessage(prompt)}
             onStop={chat.stopStreaming}
           />
@@ -281,7 +293,9 @@ export function AurxChat(props: AurxChatProps) {
         config={validation.config}
         className={props.className}
         compact={props.compact}
+        hideHeader={props.hideHeader}
         initialPrompt={props.initialPrompt}
+        onDraftChange={props.onDraftChange}
         apiClient={props.apiClient}
         sessionStore={props.sessionStore}
         pendingQueue={props.pendingQueue}

@@ -180,4 +180,50 @@ describe('#15 @aurx/embed <aurx-chat> & Aurx.init()', () => {
       el.destroy();
     });
   });
+
+  it('handles hide-header attribute coercion and live toggling in Shadow DOM', async () => {
+    const deps = createTestDeps();
+    const el = document.createElement('aurx-chat') as AurxChatElement;
+    el.apiClient = deps.apiClient;
+    el.sessionStore = deps.sessionStore;
+    el.pendingQueue = deps.pendingQueue;
+    el.setAttribute('hide-header', '');
+
+    await act(async () => {
+      document.body.appendChild(el);
+    });
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector('[data-testid="aurx-chat-root"]')).not.toBeNull();
+      expect(el.shadowRoot?.querySelector('.aurx-header')).toBeNull();
+    });
+
+    await act(async () => {
+      el.setAttribute('hide-header', 'false');
+    });
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector('.aurx-header')).not.toBeNull();
+    });
+
+    await act(async () => {
+      el.setAttribute('hide-header', 'true');
+    });
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector('.aurx-header')).toBeNull();
+    });
+
+    await act(async () => {
+      el.removeAttribute('hide-header');
+    });
+
+    await waitFor(() => {
+      expect(el.shadowRoot?.querySelector('.aurx-header')).not.toBeNull();
+    });
+
+    await act(async () => {
+      el.destroy();
+    });
+  });
 });
