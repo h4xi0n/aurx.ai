@@ -81,6 +81,9 @@ describe('Engineering Intent Router, Epistemic Prompt & Healthcare Gating', () =
     expect(prompt).toContain('Inference');
     expect(prompt).toContain('Unknown / Undocumented');
     expect(prompt).toContain('Undocumented');
+    expect(prompt).toContain('NATURAL CONVERSATIONAL VOICE');
+    expect(prompt).toContain('without printing tier labels');
+    expect(prompt).toContain('<few_shot_examples>');
   });
 
   it('gates triage and PHI redaction to healthcare preset while keeping secrets active', () => {

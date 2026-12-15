@@ -66,18 +66,84 @@ interface ParsedPromptChunk {
   text: string;
 }
 
+function unescapeXmlText(text: string): string {
+  return text
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
 function extractContextChunks(systemPrompt: string): ParsedPromptChunk[] {
+  // Exclude <few_shot_examples> so example chunks are never mistaken for live <context>.
+  const withoutExamples = systemPrompt.replace(/<few_shot_examples>[\s\S]*?<\/few_shot_examples>/g, '');
+  const contextMatch = withoutExamples.match(/<context>([\s\S]*?)<\/context>/);
+  const contextBody = contextMatch ? contextMatch[1] : withoutExamples;
+
   const chunks: ParsedPromptChunk[] = [];
   const chunkRegex = /<chunk\s+id="([^"]+)"\s+title="([^"]*)"[^>]*>([\s\S]*?)<\/chunk>/g;
   let match: RegExpExecArray | null;
-  while ((match = chunkRegex.exec(systemPrompt)) !== null) {
+  while ((match = chunkRegex.exec(contextBody)) !== null) {
+    const rawText = match[3]
+      .replace(/<\/?untrusted_external_content>/g, '')
+      .trim();
     chunks.push({
       id: match[1],
-      title: match[2],
-      text: match[3].trim(),
+      title: unescapeXmlText(match[2]),
+      text: unescapeXmlText(rawText),
     });
   }
   return chunks;
+}
+
+function extractUserQuery(systemPrompt: string, messages: HistoryTurn[]): string {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'user' && messages[i].content.trim()) {
+      return messages[i].content.trim();
+    }
+  }
+  const match = systemPrompt.match(/<user_input>([\s\S]*?)<\/user_input>/);
+  return match ? unescapeXmlText(match[1].trim()) : '';
+}
+
+const QUERY_STOP_WORDS = new Set([
+  'what', 'when', 'where', 'which', 'who', 'whom', 'whose', 'why', 'how',
+  'is', 'are', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'would',
+  'should', 'the', 'and', 'for', 'with', 'about', 'from', 'into', 'that', 'this',
+]);
+
+function extractQueryTerms(query: string): string[] {
+  return query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 2 && !QUERY_STOP_WORDS.has(t));
+}
+
+function selectRelevantSentence(text: string, queryTerms: string[]): string {
+  const cleaned = text.replace(/^#{1,6}\s+.*$/gm, '').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+
+  const sentences = cleaned.split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 0);
+  if (sentences.length === 0) return cleaned;
+
+  let bestSentence = sentences[0];
+  if (queryTerms.length > 0) {
+    let bestScore = -1;
+    for (const sentence of sentences) {
+      const lower = sentence.toLowerCase();
+      let score = 0;
+      for (const term of queryTerms) {
+        if (lower.includes(term)) score += 1;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestSentence = sentence;
+      }
+    }
+  }
+
+  return bestSentence.length > 220 ? bestSentence.slice(0, 217).trimEnd() + '...' : bestSentence;
 }
 
 /**
@@ -97,10 +163,11 @@ export class MockLLMProvider implements LLMProviderAdapter {
     signal?: AbortSignal;
   }): AsyncIterable<string> {
     const chunks = extractContextChunks(params.systemPrompt);
+    const userQuery = extractUserQuery(params.systemPrompt, params.messages);
     const response =
       chunks.length === 0
-        ? 'I could not find supporting information for that in the indexed knowledge base.'
-        : this.buildGroundedSynthesis(chunks);
+        ? "I couldn't find supporting information for that in the knowledge base."
+        : this.buildGroundedSynthesis(chunks, userQuery);
 
     const words = response.split(/(\s+)/);
     for (let i = 0; i < words.length; i += 2) {
@@ -126,15 +193,22 @@ export class MockLLMProvider implements LLMProviderAdapter {
     }
   }
 
-  private buildGroundedSynthesis(chunks: ParsedPromptChunk[]): string {
+  private buildGroundedSynthesis(chunks: ParsedPromptChunk[], userQuery: string): string {
+    const queryTerms = extractQueryTerms(userQuery);
     const topChunks = chunks.slice(0, 3);
-    const sentences = topChunks.map((chunk) => {
-      const cleaned = chunk.text.replace(/^#{1,6}\s+.*$/gm, '').replace(/\s+/g, ' ').trim();
-      const firstSentence = cleaned.split(/(?<=[.!?])\s+/)[0] || cleaned;
-      const concise =
-        firstSentence.length > 220 ? firstSentence.slice(0, 217).trimEnd() + '...' : firstSentence;
-      return `${concise} [${chunk.id}]`;
-    });
-    return sentences.join(' ');
+    const points = topChunks
+      .map((chunk) => {
+        const sentence = selectRelevantSentence(chunk.text, queryTerms);
+        return sentence ? `${sentence} [${chunk.id}]` : '';
+      })
+      .filter(Boolean);
+
+    if (points.length === 0) {
+      return "I couldn't find supporting information for that in the knowledge base.";
+    }
+    if (points.length === 1) {
+      return points[0];
+    }
+    return `${points[0]}\n\n${points.slice(1).map((p) => `- ${p}`).join('\n')}`;
   }
 }
