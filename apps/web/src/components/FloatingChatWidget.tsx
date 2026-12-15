@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AurxTelemetryEvent, ModelProvider } from '@aurx/core';
 import { AurxChat } from '@aurx/react';
+import { resolveApiBaseUrl } from '../api/platformClient.js';
 import type { DemoFallbackApiClient } from '../data/demoReplay.js';
 
 /** Rotating starter prompts displayed on the launcher pill and pre-filled when clicked. */
 export const STARTER_PROMPTS = [
   'How do I configure webhook retries?',
+  'How does NVIDIA NIM power AURX.AI?',
   'How does AURX.AI prevent hallucinations?',
   'How do I embed <aurx-chat>?',
 ] as const;
@@ -244,28 +246,59 @@ export function FloatingChatWidget({
   const chatConfig = useMemo(
     () => ({
       agentName: 'AURX.AI Assistant',
-      apiBaseUrl: '/api/v1',
+      apiBaseUrl: resolveApiBaseUrl(),
       modelProvider,
       theme,
       welcomeMessage:
-        'Ask anything about AURX.AI — RAG retrieval, pre-retrieval RBAC, webhook retries, or SDK setup.',
+        'Ask anything about AURX.AI — Hybrid RAG, NVIDIA NIM, pre-retrieval RBAC, webhook retries, or SDK setup.',
       starterPrompts: [...STARTER_PROMPTS],
+      // Public subset of DEFAULT_AURX_DOCS (excludes internal ops runbook)
       knowledgeSources: [
         {
-          id: 'aurx-overview',
-          title: 'aurx-overview.md',
+          id: 'aurx-platform-overview',
+          title: 'aurx-platform-overview.md',
           type: 'document' as const,
           visibility: 'public' as const,
         },
         {
-          id: 'aurx-security',
-          title: 'aurx-security.md',
+          id: 'aurx-rag-epistemic-pipeline',
+          title: 'aurx-rag-epistemic-pipeline.md',
           type: 'document' as const,
           visibility: 'public' as const,
         },
         {
-          id: 'aurx-webhooks',
-          title: 'aurx-webhooks.md',
+          id: 'aurx-sdk-integration',
+          title: 'aurx-sdk-integration.md',
+          type: 'document' as const,
+          visibility: 'public' as const,
+        },
+        {
+          id: 'aurx-connectors-sync',
+          title: 'aurx-connectors-sync.md',
+          type: 'document' as const,
+          visibility: 'public' as const,
+        },
+        {
+          id: 'aurx-security-rbac',
+          title: 'aurx-security-rbac.md',
+          type: 'document' as const,
+          visibility: 'public' as const,
+        },
+        {
+          id: 'aurx-llm-nvidia-nim',
+          title: 'aurx-llm-nvidia-nim.md',
+          type: 'document' as const,
+          visibility: 'public' as const,
+        },
+        {
+          id: 'aurx-api-reference',
+          title: 'aurx-api-reference.md',
+          type: 'document' as const,
+          visibility: 'public' as const,
+        },
+        {
+          id: 'aurx-deployment-pricing',
+          title: 'aurx-deployment-pricing.md',
           type: 'document' as const,
           visibility: 'public' as const,
         },
@@ -300,7 +333,7 @@ export function FloatingChatWidget({
     ? STARTER_PROMPTS[0]
     : STARTER_PROMPTS[promptIndex];
   const isServerOffline = backendOnline === false;
-  const isReplayOn = forceReplay || isServerOffline;
+  const isReplayOn = forceReplay || replayActive || isServerOffline;
 
   return (
     <div className="floating-chat-root">
@@ -368,11 +401,25 @@ export function FloatingChatWidget({
               <div className="floating-chat-chrome-title">
                 <span className="floating-chat-dot" aria-hidden="true" />
                 <span>AURX.AI Live</span>
-                {(replayActive || forceReplay) && (
+                {!isReplayOn && modelProvider !== 'mock' && (
+                  <span
+                    className="floating-chat-replay-badge"
+                    data-testid="floating-chat-provider-badge"
+                    title={`Active model provider: ${modelProvider}`}
+                  >
+                    {modelProvider}
+                  </span>
+                )}
+                {isReplayOn && (
                   <span
                     className="floating-chat-replay-badge"
                     data-testid="demo-replay-banner"
-                    title={replayReason ?? 'Demo Replay Mode active'}
+                    title={
+                      replayReason ??
+                      (isServerOffline
+                        ? 'Server offline — Demo Replay Mode active'
+                        : 'Demo Replay Mode active')
+                    }
                   >
                     Replay
                   </span>

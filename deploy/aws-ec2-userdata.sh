@@ -69,25 +69,30 @@ pnpm install --frozen-lockfile
 pnpm -r build
 chown -R aurx:aurx "${APP_DIR}"
 
-# 6. Generate secure random RBAC tokens and server environment file (idempotent)
+# 6. Generate secure random RBAC tokens, encryption key, and server environment file (idempotent)
 if [[ ! -f "${ENV_FILE}" ]]; then
   STAFF_TOKEN="$(openssl rand -hex 32)"
   ADMIN_TOKEN="$(openssl rand -hex 32)"
+  ENCRYPTION_KEY="$(openssl rand -hex 32)"
 
   cat > "${ENV_FILE}" <<EOF
 # Aurx Server Production Environment
 PORT=8787
 AURX_DEFAULT_PROVIDER=mock
-AURX_FALLBACK_PROVIDER=
-AURX_DOMAIN_PRESET=healthcare
+AURX_FALLBACK_PROVIDER=mock
+AURX_DOMAIN_PRESET=engineering
+AURX_STORAGE_DRIVER=sqlite
+AURX_SQLITE_PATH=${DATA_DIR}/aurx.db
 AURX_STORE_PATH=${DATA_DIR}/aurx-store.json
-AURX_CORS_ORIGINS=
+# Allow cross-origin requests from GitHub Pages (wildcard subdomain); append custom HTTPS origin if needed
+AURX_CORS_ORIGINS=https://*.github.io
 
-# Generated RBAC tokens (keep secret)
+# Generated RBAC tokens and CredentialVault key (keep secret)
 AURX_STAFF_TOKEN=${STAFF_TOKEN}
 AURX_ADMIN_TOKEN=${ADMIN_TOKEN}
+AURX_ENCRYPTION_KEY=${ENCRYPTION_KEY}
 
-# Optional LLM Provider API Keys (uncomment and set, then restart aurx-server)
+# Optional LLM Provider API Keys (uncomment NVIDIA_API_KEY and restart aurx-server to auto-enable nvidia-nim)
 # OPENAI_API_KEY=
 # AURX_OPENAI_MODEL=gpt-4o-mini
 # ANTHROPIC_API_KEY=
@@ -103,6 +108,10 @@ EOF
   chown root:root "${ENV_FILE}"
   chmod 600 "${ENV_FILE}"
 fi
+
+# 7. Pre-seed AURX.AI knowledge base into SQLite vector DB
+AURX_STORAGE_DRIVER=sqlite AURX_SQLITE_PATH="${DATA_DIR}/aurx.db" pnpm --filter @aurx/server seed:kb
+chown -R aurx:aurx "${DATA_DIR}"
 
 # 7. Install systemd service and Caddyfile
 install -m 644 "${APP_DIR}/deploy/aurx-server.service" /etc/systemd/system/aurx-server.service

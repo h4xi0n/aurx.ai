@@ -114,4 +114,15 @@ export class JsonVectorStoreAdapter implements VectorStoreAdapter {
       indexedChunks: this.chunks.length,
     };
   }
+
+  /**
+   * Returns the stored vector dimension for `documentId`'s first embedded chunk,
+   * or `null` if no embedding is stored.
+   */
+  getDocumentEmbeddingDimension(documentId: string): number | null {
+    const chunk = this.chunks.find(
+      (c) => c.documentId === documentId && Array.isArray(c.embedding) && c.embedding.length > 0
+    );
+    return chunk?.embedding ? chunk.embedding.length : null;
+  }
 }

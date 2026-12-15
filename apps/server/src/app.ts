@@ -65,7 +65,18 @@ function isPlatformStorage(store: VectorStoreAdapter): store is PlatformStorageA
   return typeof (store as PlatformStorageAdapter).queryScoped === 'function';
 }
 
-function resolveCorsOrigin(rawOrigins: string | undefined): string | string[] {
+function compileOriginMatcher(pattern: string): (origin: string) => boolean {
+  if (!pattern.includes('*')) {
+    return (origin) => origin === pattern;
+  }
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
+  const regex = new RegExp(`^${escaped}$`);
+  return (origin) => regex.test(origin);
+}
+
+function resolveCorsOrigin(
+  rawOrigins: string | undefined
+): string | string[] | ((origin: string) => string | undefined) {
   const trimmed = rawOrigins?.trim();
   if (!trimmed || trimmed === '*') {
     return '*';
@@ -74,7 +85,14 @@ function resolveCorsOrigin(rawOrigins: string | undefined): string | string[] {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
-  return origins.length > 0 ? origins : '*';
+  if (origins.length === 0) {
+    return '*';
+  }
+  if (!origins.some((origin) => origin.includes('*'))) {
+    return origins;
+  }
+  const matchers = origins.map(compileOriginMatcher);
+  return (origin) => (matchers.some((matches) => matches(origin)) ? origin : undefined);
 }
 
 function resolveDomainPreset(raw?: string): DomainPreset {
@@ -154,7 +172,7 @@ export function createApp(options: CreateAppOptions = {}): AurxServerApp {
   app.use(
     '/api/*',
     cors({
-      origin: resolveCorsOrigin(env.AURX_CORS_ORIGINS),
+      origin: resolveCorsOrigin(env.AURX_CORS_ORIGINS ?? env.AURX_CORS_ORIGIN),
       allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Aurx-Auth-Token', 'X-Aurx-Org-Id'],
     })

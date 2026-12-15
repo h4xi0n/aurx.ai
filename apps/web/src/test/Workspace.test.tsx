@@ -249,4 +249,84 @@ describe('EIP-01 Dual-Surface Landing & /app/* Workspace', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it('(#8) wires active server provider (nvidia-nim) from /api/v1/health into /app/assistant', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/health')) {
+        return new Response(
+          JSON.stringify({ ok: true, provider: 'nvidia-nim', indexedDocs: 9, indexedChunks: 27 }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/chat/stream')) {
+        const body = [
+          'event: token\ndata: {"delta":"Hello from NIM"}\n\n',
+          'event: done\ndata: {"finishReason":"stop"}\n\n',
+        ].join('');
+        return new Response(body, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const user = userEvent.setup();
+    const mockClient = createMockPlatformClient();
+    render(<App initialPath="/app/assistant" platformClient={mockClient} />);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/health',
+        expect.anything()
+      );
+    });
+
+    const input = await screen.findByLabelText('Message input');
+    await user.type(input, 'Explain NVIDIA NIM{Enter}');
+
+    await waitFor(() => {
+      const streamCall = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/chat/stream'));
+      expect(streamCall).toBeDefined();
+      const payload = JSON.parse(String(streamCall?.[1]?.body ?? '{}')) as { provider?: string };
+      expect(payload.provider).toBe('nvidia-nim');
+    });
+
+    expect(screen.getByTestId('ws-assistant-provider-badge')).toHaveTextContent('nvidia-nim');
+    expect(screen.getByTestId('ws-assistant-toggle-replay')).toHaveTextContent('Replay: Off');
+  });
+
+  it('shows Replay status and offline notice in /app/assistant, and re-seeds repeated capability chip clicks', async () => {
+    const user = userEvent.setup();
+    const failingClient = createMockPlatformClient({
+      listOrgs: vi.fn().mockRejectedValue(new Error('Workspace server offline')),
+    });
+    render(<App initialPath="/app/assistant" platformClient={failingClient} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ws-assistant-error')).toHaveTextContent('Workspace server offline');
+    });
+
+    expect(screen.getByTestId('ws-assistant-replay-badge')).toHaveTextContent('Replay');
+    const replayToggle = screen.getByTestId('ws-assistant-toggle-replay');
+    expect(replayToggle).toHaveTextContent('Replay: On');
+    expect(replayToggle).toBeDisabled();
+
+    const debugChip = screen.getByRole('button', { name: 'D · Debug Error' });
+    const input = screen.getByLabelText('Message input');
+    await user.click(debugChip);
+    expect(input).toHaveValue(
+      'Investigate what triggers QUOTA_EXCEEDED or RATE_LIMIT_EXCEEDED errors and how retries work.'
+    );
+
+    await user.clear(input);
+    expect(input).toHaveValue('');
+
+    await user.click(debugChip);
+    expect(String((input as HTMLTextAreaElement).value).trim()).toBe(
+      'Investigate what triggers QUOTA_EXCEEDED or RATE_LIMIT_EXCEEDED errors and how retries work.'
+    );
+  });
 });

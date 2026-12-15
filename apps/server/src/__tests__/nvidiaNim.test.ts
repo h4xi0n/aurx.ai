@@ -10,6 +10,7 @@ import {
   ProviderUpstreamError,
 } from '../adapters/llmProviders.js';
 import { createApp } from '../app.js';
+import { seedDefaultAurxDocs } from '../seed/aurxDocs.js';
 
 function createSseStream(chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -210,5 +211,59 @@ describe('NVIDIA NIM provider (NIM-01)', () => {
 
     const embedder = new NvidiaNimEmbeddingAdapter('nvapi-test-key', DEFAULT_NIM_EMBED_MODEL);
     await expect(embedder.embed(['hello'])).rejects.toBeInstanceOf(ProviderUpstreamError);
+  });
+
+  it('(#4) auto-selects nvidia-nim when NVIDIA_API_KEY is set and AURX_DEFAULT_PROVIDER is unset', () => {
+    const autoNim = createProviderResolver({ NVIDIA_API_KEY: 'nvapi-auto-key' });
+    expect(autoNim().provider).toBe('nvidia-nim');
+
+    const explicitMock = createProviderResolver({
+      NVIDIA_API_KEY: 'nvapi-auto-key',
+      AURX_DEFAULT_PROVIDER: 'mock',
+    });
+    expect(explicitMock().provider).toBe('mock');
+
+    const defaultMock = createProviderResolver({});
+    expect(defaultMock().provider).toBe('mock');
+  });
+
+  it('(#6) GET /api/v1/health reports nvidia-nim and accurate doc/chunk stats without leaking secrets', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as { input?: string[] };
+      const count = Array.isArray(body.input) ? body.input.length : 1;
+      return new Response(
+        JSON.stringify({
+          data: Array.from({ length: count }, (_, index) => ({
+            index,
+            embedding: [0.1, 0.2, 0.3, 0.4],
+          })),
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { app, vectorStore, ingestionService } = createApp({
+      env: {
+        NVIDIA_API_KEY: 'nvapi-secret-health-test',
+        AURX_STORAGE_DRIVER: 'sqlite',
+      },
+    });
+    await seedDefaultAurxDocs(vectorStore, ingestionService);
+
+    const res = await app.request('/api/v1/health');
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain('nvapi-secret-health-test');
+    const json = JSON.parse(text) as {
+      ok: boolean;
+      provider: string;
+      indexedDocs: number;
+      indexedChunks: number;
+    };
+    expect(json.ok).toBe(true);
+    expect(json.provider).toBe('nvidia-nim');
+    expect(json.indexedDocs).toBe(9);
+    expect(json.indexedChunks).toBeGreaterThan(9);
   });
 });

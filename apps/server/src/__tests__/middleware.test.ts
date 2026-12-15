@@ -125,4 +125,36 @@ describe('Middleware: rateLimit & timeout (#11)', () => {
     expect(deniedRes.status).toBe(200);
     expect(deniedRes.headers.get('access-control-allow-origin')).toBeNull();
   });
+
+  it('supports wildcard subdomain CORS patterns such as https://*.github.io and AURX_CORS_ORIGIN fallback', async () => {
+    const wildcardApp = createApp({
+      env: { AURX_CORS_ORIGIN: 'https://*.github.io, https://15.135.216.71.sslip.io' },
+    }).app;
+
+    const pagesRes = await wildcardApp.request('/api/v1/health', {
+      headers: { Origin: 'https://h4xi0n.github.io' },
+    });
+    expect(pagesRes.status).toBe(200);
+    expect(pagesRes.headers.get('access-control-allow-origin')).toBe('https://h4xi0n.github.io');
+
+    const sslipRes = await wildcardApp.request('/api/v1/health', {
+      headers: { Origin: 'https://15.135.216.71.sslip.io' },
+    });
+    expect(sslipRes.status).toBe(200);
+    expect(sslipRes.headers.get('access-control-allow-origin')).toBe(
+      'https://15.135.216.71.sslip.io'
+    );
+
+    const httpDeniedRes = await wildcardApp.request('/api/v1/health', {
+      headers: { Origin: 'http://h4xi0n.github.io' },
+    });
+    expect(httpDeniedRes.status).toBe(200);
+    expect(httpDeniedRes.headers.get('access-control-allow-origin')).toBeNull();
+
+    const suffixSpoofRes = await wildcardApp.request('/api/v1/health', {
+      headers: { Origin: 'https://evil.github.io.attacker.com' },
+    });
+    expect(suffixSpoofRes.status).toBe(200);
+    expect(suffixSpoofRes.headers.get('access-control-allow-origin')).toBeNull();
+  });
 });

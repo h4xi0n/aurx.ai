@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+
 export type OrgRole = 'owner' | 'admin' | 'engineer' | 'viewer';
 export type PlanTier = 'developer' | 'team' | 'enterprise';
 export type SourceVisibility = 'org' | 'project_members' | 'restricted';
@@ -158,11 +160,26 @@ export class PlatformApiError extends Error {
   }
 }
 
+/**
+ * Resolves the AURX.AI API base URL from `VITE_API_BASE_URL` (or an explicit override),
+ * stripping trailing slashes and defaulting to `'/api/v1'`.
+ */
+export function resolveApiBaseUrl(rawBaseUrl?: string): string {
+  const envBase = import.meta.env?.VITE_API_BASE_URL;
+  const candidate = (rawBaseUrl ?? envBase ?? '').trim();
+  if (!candidate) {
+    return '/api/v1';
+  }
+  const normalized = candidate.replace(/\/+$/, '');
+  return normalized || '/api/v1';
+}
+
+/** HTTP client for AURX.AI multi-tenant workspace endpoints (`/orgs`, `/projects`, `/sources`, `/insights`, `/usage`). */
 export class PlatformApiClient {
   private readonly baseUrl: string;
 
-  constructor(baseUrl = '/api/v1') {
-    this.baseUrl = baseUrl.replace(/\/$/, '');
+  constructor(baseUrl = resolveApiBaseUrl()) {
+    this.baseUrl = resolveApiBaseUrl(baseUrl);
   }
 
   private async request<T>(

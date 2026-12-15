@@ -6,7 +6,9 @@ import {
   type HealthResponse,
   type SSEEvent,
 } from '@aurx/core';
+import { resolveApiBaseUrl } from '../api/platformClient.js';
 
+/** Keyword-matched deterministic replay script used when the live server is offline or rate-limited. */
 export interface DemoReplayScenario {
   keywords: string[];
   answer: string;
@@ -14,6 +16,47 @@ export interface DemoReplayScenario {
 }
 
 const DEMO_SCENARIOS: DemoReplayScenario[] = [
+  {
+    keywords: ['quota_exceeded', 'rate_limit_exceeded', 'quota', 'rate limit', 'rate_limit'],
+    answer:
+      '`QUOTA_EXCEEDED` is raised when an organization reaches its monthly query or embedding token cap in `UsageService`, while `RATE_LIMIT_EXCEEDED` (HTTP `429`) triggers when per-minute sliding-window request limits are exceeded [1]. `DemoFallbackApiClient` automatically detects `429` responses and switches to Demo Replay Mode, while transient server/webhook retries use exponential backoff with jitter [2].',
+    citations: [
+      {
+        index: 1,
+        documentId: 'aurx-api-reference',
+        title: 'aurx-api-reference.md',
+        score: 0.95,
+        location: 'Section: Quotas & Rate Limiting',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/middleware/rateLimit.ts',
+        startLine: 1,
+        endLine: 45,
+        symbolName: 'rateLimitMiddleware',
+        epistemicTier: 'verified',
+        excerpt:
+          'Per-key and per-org sliding window limiters return HTTP 429 RATE_LIMIT_EXCEEDED with Retry-After headers; plan caps return QUOTA_EXCEEDED.',
+      },
+      {
+        index: 2,
+        documentId: 'aurx-sdk-integration',
+        title: 'aurx-sdk-integration.md',
+        score: 0.89,
+        location: 'Section: Client Fallback & Retries',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/web/src/data/demoReplay.ts',
+        startLine: 311,
+        endLine: 338,
+        symbolName: 'DemoFallbackApiClient.streamChat',
+        epistemicTier: 'evidence_backed',
+        excerpt:
+          'DemoFallbackApiClient catches HTTP 429 and network errors from streamChat() and activates Demo Replay Mode with a status reason.',
+      },
+    ],
+  },
   {
     keywords: ['webhook', 'retry', 'retries', 'backoff'],
     answer:
@@ -110,8 +153,8 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
     citations: [
       {
         index: 1,
-        documentId: 'aurx-sdk-guide-md',
-        title: 'aurx-sdk-guide.md',
+        documentId: 'aurx-sdk-integration',
+        title: 'aurx-sdk-integration.md',
         score: 0.95,
         location: 'Section: React & Web Component Quickstart',
         excerpt:
@@ -119,12 +162,94 @@ const DEMO_SCENARIOS: DemoReplayScenario[] = [
       },
       {
         index: 2,
-        documentId: 'aurx-core-arch-md',
-        title: 'aurx-core-architecture.md',
+        documentId: 'aurx-platform-overview',
+        title: 'aurx-platform-overview.md',
         score: 0.89,
-        location: 'Section: Shared Runtime Contracts',
+        location: 'Section: Monorepo Architecture',
         excerpt:
           'validateAurxConfig() returns a non-throwing discriminated result and renders <AurxErrorCard /> on invalid configs without crashing the host app.',
+      },
+    ],
+  },
+  {
+    keywords: ['nvidia', 'nim', 'nemotron', 'model', 'provider', 'embed'],
+    answer:
+      'AURX.AI integrates NVIDIA NIM (`nvidia-nim`) using `nvidia/nemotron-3.5-lightning-30b-a3b` for low-TTFT streaming (`enable_thinking: false`, `temperature: 0.2`) and `nvidia/nemotron-3.5-embed-1b` for passage/query embeddings [1]. When `NVIDIA_API_KEY` is configured on `@aurx/server`, `createProviderResolver` auto-selects `nvidia-nim` and wraps embeddings in `FallbackEmbeddingAdapter` [2].',
+    citations: [
+      {
+        index: 1,
+        documentId: 'aurx-llm-nvidia-nim',
+        title: 'aurx-llm-nvidia-nim.md',
+        score: 0.96,
+        location: 'Section: NVIDIA NIM Configuration',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/adapters/llmProviders.ts',
+        startLine: 331,
+        endLine: 390,
+        symbolName: 'NvidiaNimLlmAdapter',
+        epistemicTier: 'verified',
+        excerpt:
+          'NvidiaNimLlmAdapter calls /chat/completions with nvidia/nemotron-3.5-lightning-30b-a3b and chat_template_kwargs: { enable_thinking: false }.',
+      },
+      {
+        index: 2,
+        documentId: 'aurx-llm-nvidia-nim',
+        title: 'aurx-llm-nvidia-nim.md',
+        score: 0.91,
+        location: 'Section: Embeddings & Fallback Resilience',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/adapters/llmProviders.ts',
+        startLine: 438,
+        endLine: 458,
+        symbolName: 'FallbackEmbeddingAdapter',
+        epistemicTier: 'evidence_backed',
+        excerpt:
+          'FallbackEmbeddingAdapter wraps NvidiaNimEmbeddingAdapter and falls back to 256-dim MockEmbeddingAdapter on HTTP 403, 404, or 410.',
+      },
+    ],
+  },
+  {
+    keywords: ['sqlite', 'seed:kb', 'vector', 'fts5', 'hybrid', 'dimension', 'database'],
+    answer:
+      'AURX.AI persists documents, FTS5 full-text indexes, and Float32 embedding BLOBs in `SqliteHybridStore` (`./data/aurx.db` with WAL enabled) [1]. Running `pnpm --filter @aurx/server seed:kb` or booting `@aurx/server` verifies SHA-256 `contentHash` and probes the active embedding dimension to re-embed automatically on model changes [2].',
+    citations: [
+      {
+        index: 1,
+        documentId: 'aurx-platform-overview',
+        title: 'aurx-platform-overview.md',
+        score: 0.94,
+        location: 'Section: Zero-Docker & SQLite FTS5+WAL Storage',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/adapters/sqliteHybridStore.ts',
+        startLine: 61,
+        endLine: 75,
+        symbolName: 'SqliteHybridStore',
+        epistemicTier: 'verified',
+        excerpt:
+          'SqliteHybridStore uses node:sqlite with WAL mode, FTS5 bm25() lexical scoring, and Float32 vector BLOBs.',
+      },
+      {
+        index: 2,
+        documentId: 'aurx-deployment-pricing',
+        title: 'aurx-deployment-pricing.md',
+        score: 0.9,
+        location: 'Section: Vector DB Seeding (seed:kb)',
+        sourceProvider: 'github',
+        repoFullName: 'aurx-ai/platform',
+        branch: 'main',
+        filePath: 'apps/server/src/seed/aurxDocs.ts',
+        startLine: 1,
+        endLine: 45,
+        symbolName: 'seedDefaultAurxDocs',
+        epistemicTier: 'evidence_backed',
+        excerpt:
+          'seedDefaultAurxDocs probes the active embedding dimension and re-embeds any doc whose contentHash or vector length mismatches.',
       },
     ],
   },
@@ -184,6 +309,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Configuration options for {@link DemoFallbackApiClient}. */
 export interface DemoFallbackApiClientOptions {
   apiBaseUrl?: string;
   timeoutMs?: number;
@@ -204,7 +330,7 @@ export class DemoFallbackApiClient extends AurxApiClient {
 
   constructor(options?: DemoFallbackApiClientOptions) {
     super({
-      apiBaseUrl: options?.apiBaseUrl ?? '/api/v1',
+      apiBaseUrl: resolveApiBaseUrl(options?.apiBaseUrl),
       timeoutMs: options?.timeoutMs ?? 8000,
     });
     this.forceReplay = options?.forceReplay ?? false;

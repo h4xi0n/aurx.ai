@@ -464,6 +464,7 @@ export interface ServerEnvConfig {
   AURX_FALLBACK_PROVIDER?: string;
   AURX_DOMAIN_PRESET?: DomainPreset;
   AURX_CORS_ORIGINS?: string;
+  AURX_CORS_ORIGIN?: string;
   AURX_STAFF_TOKEN?: string;
   AURX_ADMIN_TOKEN?: string;
   OPENAI_API_KEY?: string;
@@ -571,10 +572,19 @@ function buildAdapterForProvider(
   }
 }
 
+/**
+ * Creates a resolver that maps a requested (or default) {@link ModelProvider} to
+ * its configured LLM and embedding adapters, plus an optional `fallbackLlm`.
+ * Precedence for the default provider: `AURX_DEFAULT_PROVIDER` -> `'nvidia-nim'`
+ * when `NVIDIA_API_KEY` is non-empty -> `'mock'`.
+ */
 export function createProviderResolver(env: ServerEnvConfig = process.env): ProviderResolver {
+  const hasNvidiaKey = Boolean(env.NVIDIA_API_KEY?.trim());
   const defaultProvider: ModelProvider = isModelProvider(env.AURX_DEFAULT_PROVIDER)
     ? env.AURX_DEFAULT_PROVIDER
-    : 'mock';
+    : hasNvidiaKey
+      ? 'nvidia-nim'
+      : 'mock';
 
   return (requestedProvider?: ModelProvider): ResolvedProvider => {
     const target = requestedProvider ?? defaultProvider;

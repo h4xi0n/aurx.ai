@@ -316,6 +316,22 @@ export class SqliteHybridStore implements PlatformStorageAdapter {
     };
   }
 
+  /**
+   * Infers the stored vector dimension for `documentId` from its first active
+   * Float32 embedding blob, or returns `null` if no embedding is stored.
+   */
+  getDocumentEmbeddingDimension(documentId: string): number | null {
+    const row = this.db
+      .prepare(
+        `SELECT embedding_blob FROM chunks WHERE document_id = ? AND status = 'active' AND embedding_blob IS NOT NULL LIMIT 1`
+      )
+      .get(documentId) as { embedding_blob?: Uint8Array | null } | undefined;
+    if (!row?.embedding_blob || row.embedding_blob.byteLength === 0) {
+      return null;
+    }
+    return Math.floor(row.embedding_blob.byteLength / Float32Array.BYTES_PER_ELEMENT);
+  }
+
   // --- VectorStoreAdapter ---
   async upsertChunks(doc: IngestedDocument, chunks: DocumentChunk[]): Promise<void> {
     const orgId = doc.organizationId ?? 'default';

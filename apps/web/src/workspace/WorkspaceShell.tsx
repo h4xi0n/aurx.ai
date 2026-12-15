@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AurxApiClient, ThemeMode } from '@aurx/core';
+import type { AurxApiClient, ModelProvider, ThemeMode } from '@aurx/core';
 import {
   PlatformApiClient,
+  resolveApiBaseUrl,
   type InsightsResponse,
   type OrganizationDto,
   type ProjectDto,
@@ -26,10 +27,17 @@ export type WorkspaceRoute =
   | 'sync'
   | 'settings';
 
+/** Props for {@link WorkspaceShell}. */
 export interface WorkspaceShellProps {
   pathname: string;
   theme: Exclude<ThemeMode, 'system'>;
   apiClient: AurxApiClient;
+  modelProvider?: ModelProvider;
+  backendOnline?: boolean | null;
+  replayActive?: boolean;
+  replayReason?: string | null;
+  forceReplay?: boolean;
+  onToggleForceReplay?: () => void;
   platformClient?: PlatformApiClient;
   onToggleTheme: () => void;
   onNavigate: (path: string) => void;
@@ -45,6 +53,7 @@ const NAV_ITEMS: Array<{ id: WorkspaceRoute; path: string; label: string; short:
   { id: 'settings', path: '/app/settings', label: 'Settings', short: 'Config' },
 ];
 
+/** Maps a `/app/*` pathname to its active {@link WorkspaceRoute}, defaulting to `'dashboard'`. */
 export function resolveWorkspaceRoute(pathname: string): WorkspaceRoute {
   const clean = pathname.replace(/\/+$/, '');
   if (clean === '/app/assistant') return 'assistant';
@@ -56,17 +65,25 @@ export function resolveWorkspaceRoute(pathname: string): WorkspaceRoute {
   return 'dashboard';
 }
 
+/** Authenticated `/app/*` workspace shell managing org/project context, navigation, and live/replay assistant state. */
 export function WorkspaceShell({
   pathname,
   theme,
   apiClient,
+  modelProvider = 'mock',
+  backendOnline = null,
+  replayActive = false,
+  replayReason = null,
+  forceReplay = false,
+  onToggleForceReplay,
   platformClient: injectedPlatformClient,
   onToggleTheme,
   onNavigate,
 }: WorkspaceShellProps) {
+  const apiBaseUrl = resolveApiBaseUrl();
   const client = useMemo(
-    () => injectedPlatformClient ?? new PlatformApiClient('/api/v1'),
-    [injectedPlatformClient]
+    () => injectedPlatformClient ?? new PlatformApiClient(apiBaseUrl),
+    [injectedPlatformClient, apiBaseUrl]
   );
 
   const activeRoute = resolveWorkspaceRoute(pathname);
@@ -255,6 +272,15 @@ export function WorkspaceShell({
           {activeRoute === 'assistant' ? (
             <AssistantView
               apiClient={apiClient}
+              apiBaseUrl={apiBaseUrl}
+              modelProvider={modelProvider}
+              backendOnline={backendOnline}
+              replayActive={replayActive}
+              replayReason={replayReason}
+              forceReplay={forceReplay}
+              onToggleForceReplay={onToggleForceReplay}
+              error={error}
+              onRetry={() => void loadWorkspaceData()}
               theme={theme}
               projects={projects}
               sources={sources}

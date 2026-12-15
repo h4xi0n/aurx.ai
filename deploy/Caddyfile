@@ -1,6 +1,6 @@
 # Aurx All-in-One Caddyfile
-# Replace :80 with your domain (e.g., aurx.example.com) for automatic Let's Encrypt HTTPS.
-:80 {
+# Defaults to HTTP on :80; set AURX_DOMAIN (e.g. api.example.com) for automatic Let's Encrypt HTTPS.
+{$AURX_DOMAIN::80} {
 	encode gzip zstd
 
 	# Proxy API requests and SSE chat streams to @aurx/server

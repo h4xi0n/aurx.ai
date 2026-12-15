@@ -58,14 +58,14 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
     await seedDefaultAurxDocs(vectorStore, ingestionService);
 
-    // 1. Unauthenticated (patient) only sees public docs, not internal-staff-escalation
+    // 1. Unauthenticated (patient) only sees public docs, not aurx-internal-ops-runbook
     const patientListRes = await app.request('/api/v1/documents');
     expect(patientListRes.status).toBe(200);
     const patientDocs = (await patientListRes.json()) as {
       documents: Array<{ id: string; visibility?: string }>;
     };
-    expect(patientDocs.documents.map((d) => d.id)).not.toContain('internal-staff-escalation');
-    expect(patientDocs.documents.length).toBe(3);
+    expect(patientDocs.documents.map((d) => d.id)).not.toContain('aurx-internal-ops-runbook');
+    expect(patientDocs.documents.length).toBe(8);
 
     // 2. Invalid token still resolves strictly to patient
     const bogusListRes = await app.request('/api/v1/documents', {
@@ -73,7 +73,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
     expect(bogusListRes.status).toBe(200);
     const bogusDocs = (await bogusListRes.json()) as { documents: Array<{ id: string }> };
-    expect(bogusDocs.documents.map((d) => d.id)).not.toContain('internal-staff-escalation');
+    expect(bogusDocs.documents.map((d) => d.id)).not.toContain('aurx-internal-ops-runbook');
 
     // 3. Staff sees public + internal docs via X-Aurx-Auth-Token
     const staffListRes = await app.request('/api/v1/documents', {
@@ -81,8 +81,8 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
     expect(staffListRes.status).toBe(200);
     const staffDocs = (await staffListRes.json()) as { documents: Array<{ id: string }> };
-    expect(staffDocs.documents.map((d) => d.id)).toContain('internal-staff-escalation');
-    expect(staffDocs.documents.length).toBe(4);
+    expect(staffDocs.documents.map((d) => d.id)).toContain('aurx-internal-ops-runbook');
+    expect(staffDocs.documents.length).toBe(9);
 
     // 4. Patient cannot upload or delete when auth is configured (403 FORBIDDEN)
     const patientUploadRes = await app.request('/api/v1/documents', {
@@ -96,7 +96,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     expect(patientUploadRes.status).toBe(403);
     expect(((await patientUploadRes.json()) as { code: string }).code).toBe('FORBIDDEN');
 
-    const patientDeleteRes = await app.request('/api/v1/documents/aurx-overview', {
+    const patientDeleteRes = await app.request('/api/v1/documents/aurx-platform-overview', {
       method: 'DELETE',
     });
     expect(patientDeleteRes.status).toBe(403);
@@ -180,13 +180,13 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
     expect(internalUpload.status).toBe(403);
 
-    const deleteInternal = await app.request('/api/v1/documents/internal-staff-escalation', {
+    const deleteInternal = await app.request('/api/v1/documents/aurx-internal-ops-runbook', {
       method: 'DELETE',
     });
     expect(deleteInternal.status).toBe(403);
   });
 
-  it('prevents patient role from retrieving internal hospital docs even when client claims audience=admin', async () => {
+  it('prevents patient role from retrieving internal ops runbook even when client claims audience=admin', async () => {
     const streamChatSpy = vi.fn<LLMProviderAdapter['streamChat']>(
       new MockLLMProvider({ chunkDelayMs: 0 }).streamChat.bind(
         new MockLLMProvider({ chunkDelayMs: 0 })
@@ -206,13 +206,13 @@ describe('RBAC & Healthcare Safety Gates', () => {
     });
     await seedDefaultAurxDocs(vectorStore, ingestionService);
 
-    // Patient tries to query internal RRT protocol while claiming audience: 'admin'
+    // Patient tries to query internal ops runbook while claiming audience: 'admin'
     const patientRes = await app.request('/api/v1/chat/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sessionId: 'sess-rbac-patient',
-        message: 'paging extension 4401 SBAR telemetry',
+        message: 'encrypted_credentials maintenance window re-encrypt',
         audience: 'admin',
         minScore: 0.5,
       }),
@@ -223,7 +223,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     expect(patientFrames.some((f) => f.event === 'retrieval_empty')).toBe(true);
     expect(patientFrames[patientFrames.length - 1].data).toEqual({ finishReason: 'empty' });
 
-    // Verified staff retrieves the internal protocol cleanly
+    // Verified staff retrieves the internal ops runbook cleanly
     const staffRes = await app.request('/api/v1/chat/stream', {
       method: 'POST',
       headers: {
@@ -232,7 +232,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
       },
       body: JSON.stringify({
         sessionId: 'sess-rbac-staff',
-        message: 'paging extension 4401 SBAR telemetry',
+        message: 'encrypted_credentials maintenance window re-encrypt',
         minScore: 0.5,
       }),
     });
@@ -241,7 +241,7 @@ describe('RBAC & Healthcare Safety Gates', () => {
     expect(streamChatSpy).toHaveBeenCalledTimes(1);
     const citationsFrame = staffFrames.find((f) => f.event === 'citations');
     const citations = (citationsFrame?.data.citations ?? []) as Array<{ documentId: string }>;
-    expect(citations.some((c) => c.documentId === 'internal-staff-escalation')).toBe(true);
+    expect(citations.some((c) => c.documentId === 'aurx-internal-ops-runbook')).toBe(true);
   });
 
   it('redacts PHI before embedding and LLM prompting', async () => {

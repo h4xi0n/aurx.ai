@@ -12,7 +12,7 @@ import { PricingSection } from './components/PricingSection.js';
 import { DemoFallbackApiClient } from './data/demoReplay.js';
 import { getStoredQuickstartTab, type QuickstartPlatform } from './data/snippets.js';
 import { WorkspaceShell } from './workspace/WorkspaceShell.js';
-import type { PlatformApiClient } from './api/platformClient.js';
+import { resolveApiBaseUrl, type PlatformApiClient } from './api/platformClient.js';
 import { stripBasePath, withBasePath } from './routing.js';
 
 /** Props for {@link App}. */
@@ -68,7 +68,7 @@ export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
   const apiClient = useMemo(
     () =>
       new DemoFallbackApiClient({
-        apiBaseUrl: '/api/v1',
+        apiBaseUrl: resolveApiBaseUrl(),
         timeoutMs: 6000,
         onReplayActivated: (reason) => {
           setReplayActive(true);
@@ -94,6 +94,13 @@ export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
   }, []);
 
   const handleToggleForceReplay = useCallback(() => {
+    // Clear error/429-activated replay back to live mode before flipping manual forceReplay.
+    if (replayActive && !forceReplay) {
+      apiClient.setForceReplay(false);
+      setReplayActive(false);
+      setReplayReason(null);
+      return;
+    }
     setForceReplay((prev) => {
       const next = !prev;
       apiClient.setForceReplay(next);
@@ -103,7 +110,7 @@ export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
       );
       return next;
     });
-  }, [apiClient]);
+  }, [apiClient, replayActive, forceReplay]);
 
   const handleCtaClick = useCallback(
     (ctaId: string, frameworkTab?: QuickstartPlatform) => {
@@ -132,6 +139,12 @@ export function App({ onTelemetry, initialPath, platformClient }: AppProps) {
         pathname={pathname}
         theme={theme}
         apiClient={apiClient}
+        modelProvider={activeProvider}
+        backendOnline={backendOnline}
+        replayActive={replayActive}
+        replayReason={replayReason}
+        forceReplay={forceReplay}
+        onToggleForceReplay={handleToggleForceReplay}
         platformClient={platformClient}
         onToggleTheme={handleToggleTheme}
         onNavigate={navigate}

@@ -1,10 +1,20 @@
 import { useMemo, useState } from 'react';
-import type { AurxApiClient, AurxConfig } from '@aurx/core';
+import type { AurxApiClient, AurxConfig, ModelProvider } from '@aurx/core';
 import { AurxChat } from '@aurx/react';
-import type { ProjectDto, SourceDto } from '../../api/platformClient.js';
+import { resolveApiBaseUrl, type ProjectDto, type SourceDto } from '../../api/platformClient.js';
 
+/** Props for {@link AssistantView}. */
 export interface AssistantViewProps {
   apiClient: AurxApiClient;
+  apiBaseUrl?: string;
+  modelProvider?: ModelProvider;
+  backendOnline?: boolean | null;
+  replayActive?: boolean;
+  replayReason?: string | null;
+  forceReplay?: boolean;
+  onToggleForceReplay?: () => void;
+  error?: string | null;
+  onRetry?: () => void;
   theme: 'light' | 'dark';
   projects: ProjectDto[];
   sources: SourceDto[];
@@ -22,8 +32,18 @@ const CAPABILITY_CHIPS = [
   { label: 'G · Draft Runbook', prompt: 'Draft an engineering runbook for rotating AURX_ENCRYPTION_KEY and recovering sync jobs.' },
 ];
 
+/** Workspace AI Assistant view pairing project scope, provider/replay controls, capability chips, and {@link AurxChat}. */
 export function AssistantView({
   apiClient,
+  apiBaseUrl,
+  modelProvider = 'mock',
+  backendOnline = null,
+  replayActive = false,
+  replayReason = null,
+  forceReplay = false,
+  onToggleForceReplay,
+  error = null,
+  onRetry,
   theme,
   projects,
   sources,
@@ -31,6 +51,8 @@ export function AssistantView({
   onSelectProject,
 }: AssistantViewProps) {
   const [promptSeed, setPromptSeed] = useState<string | undefined>(undefined);
+  const isServerOffline = backendOnline === false;
+  const isReplayOn = forceReplay || replayActive || isServerOffline;
 
   const knowledgeSources = useMemo(
     () =>
@@ -46,8 +68,8 @@ export function AssistantView({
   const chatConfig = useMemo<AurxConfig>(
     () => ({
       agentName: 'AURX.AI Engineering Teammate',
-      apiBaseUrl: '/api/v1',
-      modelProvider: 'mock',
+      apiBaseUrl: resolveApiBaseUrl(apiBaseUrl),
+      modelProvider,
       domainPreset: 'engineering',
       theme,
       knowledgeSources,
@@ -55,7 +77,7 @@ export function AssistantView({
         'Ask about code symbols, APIs, ADRs, bug root causes, or impact analysis. Citations include repo, branch, file:line, and epistemic tier.',
       starterPrompts: CAPABILITY_CHIPS.slice(0, 3).map((c) => c.prompt),
     }),
-    [theme, knowledgeSources]
+    [apiBaseUrl, modelProvider, theme, knowledgeSources]
   );
 
   return (
@@ -78,6 +100,53 @@ export function AssistantView({
               </option>
             ))}
           </select>
+          {!isReplayOn && modelProvider !== 'mock' && (
+            <span
+              className="ws-badge"
+              data-testid="ws-assistant-provider-badge"
+              title={`Active model provider: ${modelProvider}`}
+            >
+              {modelProvider}
+            </span>
+          )}
+          {isReplayOn && (
+            <span
+              className="ws-badge"
+              data-testid="ws-assistant-replay-badge"
+              title={
+                replayReason ??
+                (isServerOffline
+                  ? 'Server offline — Demo Replay Mode active'
+                  : 'Demo Replay Mode active')
+              }
+            >
+              Replay
+            </span>
+          )}
+          {onToggleForceReplay && (
+            <button
+              type="button"
+              className="landing-btn"
+              data-testid="ws-assistant-toggle-replay"
+              aria-pressed={isReplayOn}
+              aria-label={
+                isServerOffline
+                  ? 'Demo Replay On (server offline)'
+                  : isReplayOn
+                    ? 'Demo Replay On'
+                    : 'Demo Replay Off'
+              }
+              disabled={isServerOffline}
+              onClick={onToggleForceReplay}
+              title={
+                isServerOffline
+                  ? 'Server offline — Demo Replay Mode is active'
+                  : 'Toggle offline Demo Replay Mode'
+              }
+            >
+              {isReplayOn ? 'Replay: On' : 'Replay: Off'}
+            </button>
+          )}
         </div>
 
         <div className="ws-capability-chips" aria-label="Engineering capability prompts">
@@ -86,13 +155,31 @@ export function AssistantView({
               key={chip.label}
               type="button"
               className="ws-cap-chip"
-              onClick={() => setPromptSeed(chip.prompt)}
+              onClick={() =>
+                // Toggle trailing space so clicking the same chip twice still re-triggers initialPrompt.
+                setPromptSeed((prev) =>
+                  prev === chip.prompt ? `${chip.prompt} ` : chip.prompt
+                )
+              }
             >
               {chip.label}
             </button>
           ))}
         </div>
       </div>
+
+      {error ? (
+        <div className="ws-error-banner" role="alert" data-testid="ws-assistant-error">
+          <div>
+            <strong>Workspace API offline:</strong> {error} (Project Scope and knowledge sources may be unavailable.)
+          </div>
+          {onRetry ? (
+            <button type="button" className="landing-btn" onClick={onRetry}>
+              Retry
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="ws-chat-frame">
         <AurxChat

@@ -217,6 +217,7 @@ describe('WEB-02 AURX.AI landing page & FloatingChatWidget', () => {
     expect(replayToggle).toHaveTextContent('Replay: On');
     expect(replayToggle).toBeDisabled();
     expect(replayToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('demo-replay-banner')).toBeInTheDocument();
 
     // Expand modal
     const background = screen.getByTestId('landing-background-content');
@@ -286,5 +287,75 @@ describe('WEB-02 AURX.AI landing page & FloatingChatWidget', () => {
     expect(replayToggle).toHaveTextContent('Replay: On');
     expect(replayToggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('demo-replay-banner')).toBeInTheDocument();
+  });
+
+  it('(#9) displays active nvidia-nim provider badge in FloatingChatWidget when backend reports nvidia-nim', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, provider: 'nvidia-nim', indexedDocs: 9, indexedChunks: 27 }),
+      })
+    );
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('backend-status-badge')).toHaveTextContent(
+        'Live Server Connected'
+      );
+    });
+
+    expect(STARTER_PROMPTS).toContain('How does NVIDIA NIM power AURX.AI?');
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    expect(screen.getByTestId('floating-chat-provider-badge')).toHaveTextContent('nvidia-nim');
+  });
+
+  it('recovers from 429 fallback replay back to live mode in a single click', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/health')) {
+        return new Response(JSON.stringify({ ok: true, provider: 'nvidia-nim' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/chat/stream')) {
+        return new Response('rate limited', { status: 429 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('backend-status-badge')).toHaveTextContent(
+        'Live Server Connected'
+      );
+    });
+
+    await user.click(screen.getByTestId('floating-chat-fab'));
+    expect(screen.getByTestId('floating-chat-provider-badge')).toHaveTextContent('nvidia-nim');
+
+    const composer = screen.getByLabelText('Message input');
+    await user.type(composer, 'Trigger rate limit');
+    await user.click(screen.getByRole('button', { name: /Send/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('demo-replay-banner')).toBeInTheDocument();
+    });
+
+    const replayToggle = screen.getByTestId('toggle-demo-replay');
+    expect(replayToggle).toHaveTextContent('Replay: On');
+    expect(replayToggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(replayToggle);
+    expect(replayToggle).toHaveTextContent('Replay: Off');
+    expect(replayToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByTestId('demo-replay-banner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('floating-chat-provider-badge')).toHaveTextContent('nvidia-nim');
   });
 });
